@@ -2,6 +2,8 @@
 
 An independent garage in Marka where you can watch your repair live and approve every dinar.
 
+**Live demo:** [English](https://naderdweik.github.io/sarhan-auto/) · [العربية](https://naderdweik.github.io/sarhan-auto/ar/)
+
 > **Concept project.** Sarhan Auto Care is a fictional business, not a real client. This site was designed and built as a portfolio piece by Nibnee.
 
 ![Sarhan Auto Care, English version](screenshots/en.webp)
