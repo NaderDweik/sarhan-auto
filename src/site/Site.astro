@@ -31,6 +31,7 @@ import { strings as wlStrings } from '../features/warning-lights/strings';
 import Garage from '../features/garage/Garage.astro';
 import { strings as garStrings } from '../features/garage/strings';
 import FuelLog from '../features/fuel-log/FuelLog.astro';
+import NightMode from '../features/night-mode/NightMode.astro';
 import { strings as fuelStrings } from '../features/fuel-log/strings';
 
 interface Props { lang: 'en' | 'ar'; }
@@ -79,6 +80,16 @@ const F = fuelStrings[lang];
 ---
 
 <div class="sa" data-sa data-lang={lang}>
+  <!-- night mode: pick the theme before first paint (same rule as features/night-mode/logic.ts) -->
+  <script is:inline>
+    (function () {
+      try {
+        var s = localStorage.getItem('sarhan:theme');
+        var t = s === 'light' || s === 'dark' ? s : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.currentScript.parentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
   <a class="sa-skip" href="#sa-main">{t.nav.skip}</a>
 
   <!-- ============ HEADER ============ -->
@@ -124,6 +135,7 @@ const F = fuelStrings[lang];
       <div class="sa-menu__foot">
         <a class="sa-btn sa-btn--ghost sa-btn--block" href="#" data-sa-call><Icon name="phone" size={18} />{t.common.call}</a>
         <p>{t.footer.hours[0].d} · <span dir="ltr">{t.footer.hours[0].t}</span></p>
+        <NightMode lang={lang} />
       </div>
     </div>
   </header>
@@ -1203,6 +1215,7 @@ const F = fuelStrings[lang];
       </div>
       <div class="sa-foot__bar">
         <p>{t.footer.rights}</p>
+        <NightMode lang={lang} />
         <button type="button" class="sa-foot__top" data-sa-top>{t.footer.top}<Icon name="arrow" size={16} /></button>
       </div>
     </div>
