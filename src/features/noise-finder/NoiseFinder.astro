@@ -1,0 +1,193 @@
+---
+// View #/noise-finder: say where a noise comes from, when it happens and how it sounds; get the likeliest causes.
+import { SOUNDS, WHERES, WHENS } from './logic';
+import { strings } from './strings';
+
+interface Props { lang: 'en' | 'ar'; phone: string; }
+const { lang, phone } = Astro.props;
+const s = strings[lang];
+const tel = `tel:${phone.replace(/[^\d+]/g, '')}`;
+const copy = JSON.stringify({
+  causes: s.causes,
+  sounds: s.sounds,
+  wheres: s.wheres,
+  whens: s.whens,
+  urgency: s.urgency,
+  none: s.none,
+  disclaimer: s.disclaimer,
+  stop: s.stop,
+  resultsTitle: s.resultsTitle,
+  book: s.book,
+  call: s.call,
+  phone,
+});
+const groups = [
+  { name: 'sound', legend: s.soundLabel, values: SOUNDS, labels: s.sounds, checked: 'squeal' },
+  { name: 'where', legend: s.whereLabel, values: WHERES, labels: s.wheres, checked: 'unsure' },
+  { name: 'when', legend: s.whenLabel, values: WHENS, labels: s.whens, checked: 'unsure' },
+];
+---
+<section class="sa-view sa-nf" data-view="noise-finder" aria-labelledby="sa-h-nf" hidden>
+  <header class="sa-phead">
+    <div class="sa-wrap">
+      <p class="sa-kicker" data-rv>{s.kicker}</p>
+      <h1 class="sa-ptitle" id="sa-h-nf" tabindex="-1" data-rv>{s.title}</h1>
+      <p class="sa-lede" data-rv>{s.lead}</p>
+    </div>
+  </header>
+
+  <div class="sa-wrap sa-nf__in" data-nf data-nf-copy={copy} data-rv>
+    <form class="sa-panel sa-nf__form" data-nf-form>
+      {groups.map((g) => (
+        <fieldset class="sa-nf__set">
+          <legend class="sa-h3">{g.legend}</legend>
+          <div class="sa-nf__opts">
+            {g.values.map((v) => (
+              <label class="sa-nf__opt">
+                <input type="radio" name={g.name} value={v} checked={v === g.checked} />
+                <span>{g.labels[v as keyof typeof g.labels]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+    </form>
+
+    <section class="sa-nf__out" aria-labelledby="sa-h-nf-out">
+      <h2 class="sa-h3" id="sa-h-nf-out">{s.resultsTitle}</h2>
+      <div class="sa-nf__results" aria-live="polite" data-nf-results></div>
+    </section>
+  </div>
+</section>
+
+<script>
+  import { SOUNDS, WHERES, WHENS, needsStopCheck, rankCauses, type Answers, type Sound, type Where, type When } from './logic';
+
+  const root = document.querySelector<HTMLElement>('[data-nf]');
+  if (root) {
+    let copy: any;
+    try {
+      copy = JSON.parse(root.dataset.nfCopy ?? '{}');
+    } catch {
+      copy = null;
+    }
+    const form = root.querySelector<HTMLFormElement>('[data-nf-form]');
+    const out = root.querySelector<HTMLElement>('[data-nf-results]');
+
+    const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined) n.textContent = text;
+      return n;
+    };
+
+    const pick = <T extends string>(name: string, allowed: readonly T[], fallback: T): T => {
+      const v = new FormData(form!).get(name);
+      return allowed.includes(v as T) ? (v as T) : fallback;
+    };
+
+    const render = () => {
+      if (!form || !out || !copy) return;
+      const answers: Answers = {
+        sound: pick<Sound>('sound', SOUNDS, 'squeal'),
+        where: pick<Where>('where', WHERES, 'unsure'),
+        when: pick<When>('when', WHENS, 'unsure'),
+      };
+      const ranked = rankCauses(answers);
+      const nodes: HTMLElement[] = [];
+
+      if (needsStopCheck(answers)) {
+        const warn = el('p', 'sa-nf__stop', copy.stop);
+        warn.setAttribute('role', 'alert');
+        nodes.push(warn);
+      }
+
+      if (!ranked.length) {
+        nodes.push(el('p', 'sa-nf__none', copy.none));
+      } else {
+        const list = el('ol', 'sa-nf__list');
+        for (const r of ranked) {
+          const c = copy.causes[r.cause.id];
+          const li = el('li', 'sa-nf__item');
+          const badge = el('span', 'sa-urg', copy.urgency[r.cause.urgency]);
+          badge.dataset.urg = r.cause.urgency === 'safety' ? 'safety' : r.cause.urgency === 'soon' ? 'soon' : 'later';
+          li.append(badge, el('h3', 'sa-nf__name', c.name), el('p', 'sa-nf__what', c.what), el('p', 'sa-nf__todo', c.todo));
+          list.append(li);
+        }
+        nodes.push(list);
+      }
+
+      const acts = el('div', 'sa-nf__acts');
+      const book = el('a', 'sa-btn sa-btn--red', copy.book);
+      book.setAttribute('href', '#/book');
+      const call = el('a', 'sa-btn sa-btn--ghost', `${copy.call} ${copy.phone}`);
+      call.setAttribute('href', `tel:${String(copy.phone).replace(/[^\d+]/g, '')}`);
+      acts.append(book, call);
+      nodes.push(acts, el('p', 'sa-nf__disc', copy.disclaimer));
+
+      out.replaceChildren(...nodes);
+    };
+
+    form?.addEventListener('change', render);
+    render();
+  }
+</script>
+
+<style is:global>
+  .sa-nf__in {
+    display: grid;
+    gap: clamp(22px, 3vw, 36px);
+    padding-block: clamp(30px, 4vw, 52px) clamp(40px, 5vw, 64px);
+  }
+  @media (min-width: 900px) {
+    .sa-nf__in { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; }
+  }
+  .sa-nf__form { display: grid; gap: 22px; min-width: 0; }
+  .sa-nf__set { display: grid; gap: 10px; min-width: 0; border: 0; padding: 0; margin: 0; }
+  .sa-nf__set legend { padding: 0; margin-bottom: 4px; }
+  .sa-nf__opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sa-nf__opt {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 14px;
+    background: var(--white);
+    color: var(--ink);
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .sa-nf__opt:hover { border-color: var(--ink); }
+  .sa-nf__opt input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+  .sa-nf__opt:has(input:checked) { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .sa[data-theme='dark'] .sa-nf__opt:has(input:checked) { background: #2a323b; border-color: var(--ink-3); }
+  .sa-nf__opt:has(input:focus-visible) { outline: 3px solid var(--red); outline-offset: 2px; }
+  .sa-nf__out { display: grid; gap: 16px; min-width: 0; align-content: start; }
+  .sa-nf__results { display: grid; gap: 14px; min-width: 0; }
+  .sa-nf__stop {
+    padding: 14px 16px;
+    border-inline-start: 5px solid var(--red);
+    background: var(--white);
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .sa-nf__list { display: grid; gap: 12px; }
+  .sa-nf__item {
+    display: grid;
+    gap: 8px;
+    padding: 18px;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    justify-items: start;
+  }
+  .sa-nf__name { font-family: var(--fd); font-weight: var(--fdw); font-size: 20px; }
+  .sa-nf__what { color: var(--mute); }
+  .sa-nf__todo { font-weight: 600; }
+  .sa-nf__none { padding: 18px; background: var(--white); border: 1px dashed var(--line-2); border-radius: 12px; }
+  .sa-nf__acts { display: flex; flex-wrap: wrap; gap: 12px; }
+  .sa-nf__disc { color: var(--mute); font-size: 14px; }
+</style>

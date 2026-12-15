@@ -32,6 +32,8 @@ import Garage from '../features/garage/Garage.astro';
 import { strings as garStrings } from '../features/garage/strings';
 import FuelLog from '../features/fuel-log/FuelLog.astro';
 import NightMode from '../features/night-mode/NightMode.astro';
+import NoiseFinder from '../features/noise-finder/NoiseFinder.astro';
+import { strings as nfStrings } from '../features/noise-finder/strings';
 import { strings as fuelStrings } from '../features/fuel-log/strings';
 
 interface Props { lang: 'en' | 'ar'; }
@@ -77,6 +79,7 @@ const carPh = (j: Job) => ph[`car-${j.model}`];
 const W = wlStrings[lang];
 const G = garStrings[lang];
 const F = fuelStrings[lang];
+const N = nfStrings[lang];
 ---
 
 <div class="sa" data-sa data-lang={lang}>
@@ -483,6 +486,7 @@ const F = fuelStrings[lang];
             <a class="sa-btn sa-btn--ghost" href="#/warning-lights"><Icon name="search" />{W.servicesLink}</a>
             <a class="sa-btn sa-btn--ghost" href="#/garage"><Icon name="gauge" size={18} />{G.servicesLink}</a>
             <a class="sa-btn sa-btn--ghost" href="#/fuel-log"><Icon name="check" size={18} />{F.servicesLink}</a>
+            <a class="sa-btn sa-btn--ghost" href="#/noise-finder"><Icon name="search" />{N.servicesLink}</a>
           </div>
         </section>
       </div>
@@ -1173,6 +1177,7 @@ const F = fuelStrings[lang];
     <WarningLights lang={lang} phone={t.footer.phone} />
     <Garage lang={lang} />
     <FuelLog lang={lang} />
+    <NoiseFinder lang={lang} phone={t.footer.phone} />
   </main>
 
   <!-- ============ FOOTER ============ -->
@@ -1210,6 +1215,7 @@ const F = fuelStrings[lang];
             <li><a href="#/warning-lights">{W.footerLink}</a></li>
             <li><a href="#/garage">{G.footerLink}</a></li>
             <li><a href="#/fuel-log">{F.footerLink}</a></li>
+            <li><a href="#/noise-finder">{N.footerLink}</a></li>
           </ul>
         </div>
       </div>

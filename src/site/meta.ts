@@ -28,6 +28,7 @@ export const meta: DemoMeta = {
       'Dashboard warning light guide with urgency and next steps',
       'My garage: several cars with mileage and service history',
       'Fuel log: litres per 100 km, cost per km and trend',
+      'Noise finder: likely causes by place, timing and sound',
     ],
     ar: [
       'متتبّع تصليح مباشر برقم الطلب والتحقق من الموبايل',
@@ -39,12 +40,13 @@ export const meta: DemoMeta = {
       'دليل أضواء لوحة القيادة مع مدى الخطورة والخطوة التالية',
       'كراجي: عدة سيارات مع العدّاد وسجل الصيانة',
       'سجل الوقود: لتر لكل 100 كم وتكلفة الكيلومتر والاتجاه',
+      'كاشف الأصوات: أسباب محتملة حسب المكان والوقت والصوت',
     ],
   },
-  views: ['', 'services', 'book', 'track', 'about', 'warning-lights', 'garage', 'fuel-log', '404'],
+  views: ['', 'services', 'book', 'track', 'about', 'warning-lights', 'garage', 'fuel-log', 'noise-finder', '404'],
   pages: {
-    en: ['Home', 'Services & prices', 'Book a service', 'Track my car', 'About', 'Warning lights', 'My garage', 'Fuel log'],
-    ar: ['الرئيسية', 'الخدمات والأسعار', 'احجز صيانة', 'تتبّع سيارتي', 'من نحن', 'أضواء التحذير', 'كراجي', 'سجل الوقود'],
+    en: ['Home', 'Services & prices', 'Book a service', 'Track my car', 'About', 'Warning lights', 'My garage', 'Fuel log', 'Noise finder'],
+    ar: ['الرئيسية', 'الخدمات والأسعار', 'احجز صيانة', 'تتبّع سيارتي', 'من نحن', 'أضواء التحذير', 'كراجي', 'سجل الوقود', 'كاشف الأصوات'],
   },
   palette: [
     { name: { en: 'Racing red', ar: 'أحمر السباق' }, hex: '#d7261e' },
