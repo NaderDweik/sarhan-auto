@@ -30,6 +30,7 @@ export const meta: DemoMeta = {
       'Fuel log: litres per 100 km, cost per km and trend',
       'Noise finder: likely causes by place, timing and sound',
       'Tyre tool: size decoder, tyre age from the DOT code and pressure',
+      'Repair or replace: the numbers for an older car, with cash now',
     ],
     ar: [
       'متتبّع تصليح مباشر برقم الطلب والتحقق من الموبايل',
@@ -43,12 +44,13 @@ export const meta: DemoMeta = {
       'سجل الوقود: لتر لكل 100 كم وتكلفة الكيلومتر والاتجاه',
       'كاشف الأصوات: أسباب محتملة حسب المكان والوقت والصوت',
       'أداة الإطارات: قراءة المقاس وعمر الإطار من رمز DOT والضغط',
+      'إصلاح أم استبدال: الأرقام لسيارة قديمة، مع المال المطلوب الآن',
     ],
   },
-  views: ['', 'services', 'book', 'track', 'about', 'warning-lights', 'garage', 'fuel-log', 'noise-finder', 'tyre-tool', '404'],
+  views: ['', 'services', 'book', 'track', 'about', 'warning-lights', 'garage', 'fuel-log', 'noise-finder', 'tyre-tool', 'repair-or-replace', '404'],
   pages: {
-    en: ['Home', 'Services & prices', 'Book a service', 'Track my car', 'About', 'Warning lights', 'My garage', 'Fuel log', 'Noise finder', 'Tyre tool'],
-    ar: ['الرئيسية', 'الخدمات والأسعار', 'احجز صيانة', 'تتبّع سيارتي', 'من نحن', 'أضواء التحذير', 'كراجي', 'سجل الوقود', 'كاشف الأصوات', 'أداة الإطارات'],
+    en: ['Home', 'Services & prices', 'Book a service', 'Track my car', 'About', 'Warning lights', 'My garage', 'Fuel log', 'Noise finder', 'Tyre tool', 'Repair or replace'],
+    ar: ['الرئيسية', 'الخدمات والأسعار', 'احجز صيانة', 'تتبّع سيارتي', 'من نحن', 'أضواء التحذير', 'كراجي', 'سجل الوقود', 'كاشف الأصوات', 'أداة الإطارات', 'إصلاح أم استبدال'],
   },
   palette: [
     { name: { en: 'Racing red', ar: 'أحمر السباق' }, hex: '#d7261e' },
