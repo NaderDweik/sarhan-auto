@@ -32,6 +32,7 @@ export const meta: DemoMeta = {
       'Tyre tool: size decoder, tyre age from the DOT code and pressure',
       'Repair or replace: the numbers for an older car, with cash now',
       'Trip check: a printable road-trip list by season and distance',
+      'Used-car inspection: a checklist with a score and points to raise',
     ],
     ar: [
       'متتبّع تصليح مباشر برقم الطلب والتحقق من الموبايل',
@@ -47,12 +48,13 @@ export const meta: DemoMeta = {
       'أداة الإطارات: قراءة المقاس وعمر الإطار من رمز DOT والضغط',
       'إصلاح أم استبدال: الأرقام لسيارة قديمة، مع المال المطلوب الآن',
       'فحص الرحلة: قائمة قابلة للطباعة حسب الفصل والمسافة',
+      'فحص السيارة المستعملة: قائمة بنتيجة ونقاط تطرحها على البائع',
     ],
   },
-  views: ['', 'services', 'book', 'track', 'about', 'warning-lights', 'garage', 'fuel-log', 'noise-finder', 'tyre-tool', 'repair-or-replace', 'trip-check', '404'],
+  views: ['', 'services', 'book', 'track', 'about', 'warning-lights', 'garage', 'fuel-log', 'noise-finder', 'tyre-tool', 'repair-or-replace', 'trip-check', 'used-car-inspection', '404'],
   pages: {
-    en: ['Home', 'Services & prices', 'Book a service', 'Track my car', 'About', 'Warning lights', 'My garage', 'Fuel log', 'Noise finder', 'Tyre tool', 'Repair or replace', 'Trip check'],
-    ar: ['الرئيسية', 'الخدمات والأسعار', 'احجز صيانة', 'تتبّع سيارتي', 'من نحن', 'أضواء التحذير', 'كراجي', 'سجل الوقود', 'كاشف الأصوات', 'أداة الإطارات', 'إصلاح أم استبدال', 'فحص الرحلة'],
+    en: ['Home', 'Services & prices', 'Book a service', 'Track my car', 'About', 'Warning lights', 'My garage', 'Fuel log', 'Noise finder', 'Tyre tool', 'Repair or replace', 'Trip check', 'Used-car inspection'],
+    ar: ['الرئيسية', 'الخدمات والأسعار', 'احجز صيانة', 'تتبّع سيارتي', 'من نحن', 'أضواء التحذير', 'كراجي', 'سجل الوقود', 'كاشف الأصوات', 'أداة الإطارات', 'إصلاح أم استبدال', 'فحص الرحلة', 'فحص السيارة المستعملة'],
   },
   palette: [
     { name: { en: 'Racing red', ar: 'أحمر السباق' }, hex: '#d7261e' },

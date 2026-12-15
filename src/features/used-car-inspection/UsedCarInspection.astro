@@ -1,0 +1,156 @@
+---
+// View #/used-car-inspection: a checklist to go through with a used car, with a score and points to raise.
+import { strings } from './strings';
+import { CHECKS, SECTIONS, type Answer } from './logic';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const copy = JSON.stringify(s);
+const answers: Answer[] = ['good', 'check', 'bad'];
+---
+<section class="sa-view sa-ui" data-view="used-car-inspection" aria-labelledby="sa-h-ui" hidden>
+  <header class="sa-phead">
+    <div class="sa-wrap">
+      <p class="sa-kicker" data-rv>{s.kicker}</p>
+      <h1 class="sa-ptitle" id="sa-h-ui" tabindex="-1" data-rv>{s.title}</h1>
+      <p class="sa-lede" data-rv>{s.lead}</p>
+    </div>
+  </header>
+
+  <div class="sa-wrap sa-ui__in" data-ui data-ui-copy={copy} data-rv>
+    <form class="sa-ui__form" data-ui-form aria-label={s.title}>
+      {SECTIONS.map((sec) => (
+        <section class="sa-panel sa-ui__sec" aria-labelledby={`sa-ui-sec-${sec}`}>
+          <h2 class="sa-h3" id={`sa-ui-sec-${sec}`}>{s.sections[sec]}</h2>
+          {CHECKS.filter((c) => c.section === sec).map((c) => (
+            <fieldset class="sa-ui__item">
+              <legend class="sa-ui__q">{s.items[c.id as keyof typeof s.items].label}</legend>
+              <div class="sa-ui__opts">
+                {answers.map((a) => (
+                  <label class="sa-ui__opt">
+                    <input type="radio" name={c.id} value={a} />
+                    <span>{s.answers[a]}</span>
+                  </label>
+                ))}
+              </div>
+              {s.links[c.id as keyof typeof s.links] && (
+                <a class="sa-ui__link" href={s.links[c.id as keyof typeof s.links].href}>{s.links[c.id as keyof typeof s.links].label}</a>
+              )}
+            </fieldset>
+          ))}
+        </section>
+      ))}
+    </form>
+
+    <aside class="sa-panel sa-ui__out-wrap" aria-labelledby="sa-h-ui-out">
+      <h2 class="sa-h3" id="sa-h-ui-out">{s.scoreLabel}</h2>
+      <div class="sa-ui__out" aria-live="polite" data-ui-out>
+        <p class="sa-ui__help">{s.pending.replace('{answered}', '0').replace('{total}', String(CHECKS.length))}</p>
+      </div>
+      <p class="sa-ui__help">{s.disclaimer}</p>
+      <a class="sa-btn sa-btn--ghost" href={s.bookLink.href}>{s.bookLink.label}</a>
+    </aside>
+  </div>
+</section>
+
+<script>
+  import { CHECKS, evaluate, type Answer } from './logic';
+
+  const root = document.querySelector<HTMLElement>('[data-ui]');
+  if (root) {
+    let c: any;
+    try {
+      c = JSON.parse(root.dataset.uiCopy ?? '{}');
+    } catch {
+      c = null;
+    }
+    const form = root.querySelector<HTMLFormElement>('[data-ui-form]');
+    const out = root.querySelector<HTMLElement>('[data-ui-out]');
+    if (c && form && out) {
+      const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) => {
+        const n = document.createElement(tag);
+        if (text !== undefined) n.textContent = text;
+        return n;
+      };
+      const fill = (t: string, vars: Record<string, string | number>) =>
+        t.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+
+      const render = () => {
+        const answers: Partial<Record<string, Answer>> = {};
+        for (const item of CHECKS) {
+          const picked = form.querySelector<HTMLInputElement>(`input[name="${item.id}"]:checked`);
+          if (picked) answers[item.id] = picked.value as Answer;
+        }
+        const r = evaluate(answers);
+        out.replaceChildren();
+
+        if (r.score === null) {
+          out.append(el('p', fill(c.pending, { answered: r.answered, total: r.total })));
+        } else {
+          const score = el('p', String(r.score));
+          score.className = 'sa-ui__score';
+          out.append(score);
+        }
+        if (r.verdict) {
+          const v = el('p', c.verdicts[r.verdict]);
+          v.className = 'sa-ui__verdict';
+          out.append(v);
+        }
+
+        if (r.redFlags.length > 0) {
+          const h = el('h3', c.redFlagTitle);
+          h.className = 'sa-ui__h';
+          const ul = el('ul');
+          ul.className = 'sa-ui__list';
+          for (const id of r.redFlags) ul.append(el('li', c.items[id].talk));
+          out.append(h, el('p', c.redFlagHelp), ul);
+        }
+
+        const h2 = el('h3', c.pointsTitle);
+        h2.className = 'sa-ui__h';
+        out.append(h2);
+        if (r.points.length === 0) {
+          out.append(el('p', c.pointsEmpty));
+        } else {
+          const ol = el('ol');
+          ol.className = 'sa-ui__list';
+          for (const id of r.points) ol.append(el('li', c.items[id].talk));
+          out.append(ol);
+        }
+      };
+
+      form.addEventListener('change', render);
+      render();
+    }
+  }
+</script>
+
+<style is:global>
+  .sa-ui__in {
+    display: grid;
+    gap: 18px;
+    padding-block: clamp(30px, 4vw, 52px) clamp(40px, 5vw, 64px);
+  }
+  .sa-ui__form { display: grid; gap: 18px; min-width: 0; }
+  @media (min-width: 900px) {
+    .sa-ui__in { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; }
+    .sa-ui__out-wrap { position: sticky; top: 90px; }
+  }
+  .sa-ui__sec { display: grid; gap: 18px; min-width: 0; }
+  .sa-ui__item { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 10px; }
+  .sa-ui__q { padding: 0; font-weight: 600; font-size: 15px; line-height: 1.5; color: var(--ink); }
+  .sa-ui__opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .sa-ui__opt { position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 8px; text-align: center; font-size: 14px; font-weight: 600; color: var(--ink); background: var(--white); border: 1px solid var(--mute-2); border-radius: 8px; cursor: pointer; }
+  .sa-ui__opt input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+  .sa-ui__opt:has(input:checked) { background: var(--ink); color: var(--white); border-color: var(--ink); }
+  .sa-ui__opt:has(input:focus-visible) { outline: 3px solid var(--red); outline-offset: 2px; }
+  .sa-ui__link { justify-self: start; font-size: 14px; font-weight: 600; color: var(--red); min-height: 44px; display: inline-flex; align-items: center; }
+  .sa-ui__out { display: grid; gap: 12px; min-height: 3em; }
+  .sa-ui__score { margin: 0; font-family: var(--fd); font-weight: var(--fdw); font-size: 48px; line-height: 1; color: var(--ink); }
+  .sa-ui__verdict { font-weight: 600; font-size: 16px; }
+  .sa-ui__help { color: var(--mute); font-size: 14px; }
+  .sa-ui__h { font-family: var(--fd); font-weight: var(--fdw); font-size: 15px; letter-spacing: 0.04em; text-transform: var(--tt); color: var(--mute); margin-top: 6px; }
+  .sa-ui__list { display: grid; gap: 10px; padding-inline-start: 20px; margin: 0; }
+  .sa-ui__list li { color: var(--ink); }
+</style>
