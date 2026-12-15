@@ -43,6 +43,7 @@ export const meta: DemoMeta = {
       'Year on the road: recap card of km, fuel and care for this year or last, as a PNG',
       'Workshop sessions: live places for the next two weeks, from the site\'s own API',
       'Session booking with a code in one short form',
+      'Guests move or cancel a session with a code or a private link',
     ],
     ar: [
       'متتبّع تصليح مباشر برقم الطلب والتحقق من الموبايل',
@@ -69,12 +70,13 @@ export const meta: DemoMeta = {
       'سنة على الطريق: بطاقة تلخص الكيلومترات والوقود والعناية لهذه السنة أو الماضية، بصيغة PNG',
       'جلسات الورشة: الأماكن المتبقية مباشرةً لأسبوعين قادمين',
       'حجز الجلسات بنموذج قصير مع رمز للحجز',
+      'نقل حجز الجلسة أو إلغاؤه برمز أو رابط خاص',
     ],
   },
-  views: ['', 'services', 'book', 'track', 'about', 'warning-lights', 'garage', 'fuel-log', 'noise-finder', 'tyre-tool', 'repair-or-replace', 'trip-check', 'used-car-inspection', 'ownership-cost', 'parts-explainer', 'car-passport', 'courtesy-car', 'year-on-the-road', '404', 'comfort', 'offline', 'privacy', 'sessions'],
+  views: ['', 'services', 'book', 'track', 'about', 'warning-lights', 'garage', 'fuel-log', 'noise-finder', 'tyre-tool', 'repair-or-replace', 'trip-check', 'used-car-inspection', 'ownership-cost', 'parts-explainer', 'car-passport', 'courtesy-car', 'year-on-the-road', '404', 'comfort', 'offline', 'privacy', 'sessions', 'manage'],
   pages: {
-    en: ['Home', 'Services & prices', 'Book a service', 'Track my car', 'About', 'Warning lights', 'My garage', 'Fuel log', 'Noise finder', 'Tyre tool', 'Repair or replace', 'Trip check', 'Used-car inspection', 'Ownership cost', 'Parts explainer', 'Car passport', 'Courtesy car', 'Year on the road', 'Comfort settings', 'Offline app', 'Privacy centre', 'Workshop sessions'],
-    ar: ['الرئيسية', 'الخدمات والأسعار', 'احجز صيانة', 'تتبّع سيارتي', 'من نحن', 'أضواء التحذير', 'كراجي', 'سجل الوقود', 'كاشف الأصوات', 'أداة الإطارات', 'إصلاح أم استبدال', 'فحص الرحلة', 'فحص السيارة المستعملة', 'تكلفة الملكية', 'أجزاء السيارة', 'جواز السيارة', 'سيارة بديلة', 'سنة على الطريق', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية', 'جلسات الورشة'],
+    en: ['Home', 'Services & prices', 'Book a service', 'Track my car', 'About', 'Warning lights', 'My garage', 'Fuel log', 'Noise finder', 'Tyre tool', 'Repair or replace', 'Trip check', 'Used-car inspection', 'Ownership cost', 'Parts explainer', 'Car passport', 'Courtesy car', 'Year on the road', 'Comfort settings', 'Offline app', 'Privacy centre', 'Workshop sessions', 'My session booking'],
+    ar: ['الرئيسية', 'الخدمات والأسعار', 'احجز صيانة', 'تتبّع سيارتي', 'من نحن', 'أضواء التحذير', 'كراجي', 'سجل الوقود', 'كاشف الأصوات', 'أداة الإطارات', 'إصلاح أم استبدال', 'فحص الرحلة', 'فحص السيارة المستعملة', 'تكلفة الملكية', 'أجزاء السيارة', 'جواز السيارة', 'سيارة بديلة', 'سنة على الطريق', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية', 'جلسات الورشة', 'حجز الجلسة'],
   },
   palette: [
     { name: { en: 'Racing red', ar: 'أحمر السباق' }, hex: '#d7261e' },

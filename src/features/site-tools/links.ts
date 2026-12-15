@@ -9,4 +9,5 @@ export const toolLinks: ToolLink[] = [
   { hash: '#/courtesy-car', en: 'Courtesy car', ar: 'سيارة بديلة' },
   { hash: '#/year-on-the-road', en: 'Year on the road', ar: 'سنة على الطريق' },
   { hash: '#/sessions', en: 'Workshop sessions', ar: 'جلسات الورشة' },
+  { hash: '#/manage', en: 'My session booking', ar: 'حجز الجلسة' },
 ];
