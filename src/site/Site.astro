@@ -33,6 +33,8 @@ import { strings as garStrings } from '../features/garage/strings';
 import FuelLog from '../features/fuel-log/FuelLog.astro';
 import NightMode from '../features/night-mode/NightMode.astro';
 import NoiseFinder from '../features/noise-finder/NoiseFinder.astro';
+import TyreTool from '../features/tyre-tool/TyreTool.astro';
+import { strings as ttStrings } from '../features/tyre-tool/strings';
 import { strings as nfStrings } from '../features/noise-finder/strings';
 import { strings as fuelStrings } from '../features/fuel-log/strings';
 
@@ -80,6 +82,7 @@ const W = wlStrings[lang];
 const G = garStrings[lang];
 const F = fuelStrings[lang];
 const N = nfStrings[lang];
+const T2 = ttStrings[lang];
 ---
 
 <div class="sa" data-sa data-lang={lang}>
@@ -487,6 +490,7 @@ const N = nfStrings[lang];
             <a class="sa-btn sa-btn--ghost" href="#/garage"><Icon name="gauge" size={18} />{G.servicesLink}</a>
             <a class="sa-btn sa-btn--ghost" href="#/fuel-log"><Icon name="check" size={18} />{F.servicesLink}</a>
             <a class="sa-btn sa-btn--ghost" href="#/noise-finder"><Icon name="search" />{N.servicesLink}</a>
+            <a class="sa-btn sa-btn--ghost" href="#/tyre-tool"><Icon name="car" size={18} />{T2.servicesLink}</a>
           </div>
         </section>
       </div>
@@ -1178,6 +1182,7 @@ const N = nfStrings[lang];
     <Garage lang={lang} />
     <FuelLog lang={lang} />
     <NoiseFinder lang={lang} phone={t.footer.phone} />
+    <TyreTool lang={lang} />
   </main>
 
   <!-- ============ FOOTER ============ -->
@@ -1216,6 +1221,7 @@ const N = nfStrings[lang];
             <li><a href="#/garage">{G.footerLink}</a></li>
             <li><a href="#/fuel-log">{F.footerLink}</a></li>
             <li><a href="#/noise-finder">{N.footerLink}</a></li>
+            <li><a href="#/tyre-tool">{T2.footerLink}</a></li>
           </ul>
         </div>
       </div>
