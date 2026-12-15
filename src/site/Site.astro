@@ -37,6 +37,8 @@ import TyreTool from '../features/tyre-tool/TyreTool.astro';
 import RepairOrReplace from '../features/repair-or-replace/RepairOrReplace.astro';
 import TripCheck from '../features/trip-check/TripCheck.astro';
 import UsedCarInspection from '../features/used-car-inspection/UsedCarInspection.astro';
+import OwnershipCost from '../features/ownership-cost/OwnershipCost.astro';
+import { strings as ocStrings } from '../features/ownership-cost/strings';
 import { strings as uiStrings } from '../features/used-car-inspection/strings';
 import { strings as tcStrings } from '../features/trip-check/strings';
 import { strings as rrStrings } from '../features/repair-or-replace/strings';
@@ -92,6 +94,7 @@ const T2 = ttStrings[lang];
 const RR = rrStrings[lang];
 const TC = tcStrings[lang];
 const UI = uiStrings[lang];
+const OC = ocStrings[lang];
 ---
 
 <div class="sa" data-sa data-lang={lang}>
@@ -503,6 +506,7 @@ const UI = uiStrings[lang];
             <a class="sa-btn sa-btn--ghost" href="#/repair-or-replace"><Icon name="gauge" size={18} />{RR.servicesLink}</a>
             <a class="sa-btn sa-btn--ghost" href="#/trip-check"><Icon name="car" size={18} />{TC.servicesLink}</a>
             <a class="sa-btn sa-btn--ghost" href="#/used-car-inspection"><Icon name="search" />{UI.servicesLink}</a>
+            <a class="sa-btn sa-btn--ghost" href="#/ownership-cost"><Icon name="check" size={18} />{OC.servicesLink}</a>
           </div>
         </section>
       </div>
@@ -1198,6 +1202,7 @@ const UI = uiStrings[lang];
     <RepairOrReplace lang={lang} />
     <TripCheck lang={lang} />
     <UsedCarInspection lang={lang} />
+    <OwnershipCost lang={lang} />
   </main>
 
   <!-- ============ FOOTER ============ -->
@@ -1240,6 +1245,7 @@ const UI = uiStrings[lang];
             <li><a href="#/repair-or-replace">{RR.footerLink}</a></li>
             <li><a href="#/trip-check">{TC.footerLink}</a></li>
             <li><a href="#/used-car-inspection">{UI.footerLink}</a></li>
+            <li><a href="#/ownership-cost">{OC.footerLink}</a></li>
           </ul>
         </div>
       </div>
