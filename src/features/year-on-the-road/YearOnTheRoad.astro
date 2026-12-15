@@ -1,0 +1,258 @@
+---
+// View #/year-on-the-road: a recap card of one year (km, fuel, care) drawn on a canvas, downloadable as PNG.
+import type { Lang } from '../../types';
+import { en, ar } from './strings';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = lang === 'ar' ? ar : en;
+const copy = JSON.stringify(s);
+---
+<section class="sa-view kt-view yr" data-view="year-on-the-road" aria-labelledby="yr-h" hidden>
+  <div class="sa-wrap" data-yr data-copy={copy} data-lang={lang}>
+    <p class="sa-kicker">{s.kicker}</p>
+    <h1 class="sa-h2" id="yr-h" tabindex="-1">{s.title}</h1>
+    <p class="kt-lead">{s.lead}</p>
+
+    <div class="kt-grid">
+      <section class="kt-card yr-side">
+        <label class="kt-field">{s.year}
+          <select data-yr-year></select>
+        </label>
+        <p class="yr-note" data-yr-note hidden></p>
+        <button class="sa-btn sa-btn--red" type="button" data-yr-download>{s.download}</button>
+        <p class="kt-status" role="status" data-yr-status></p>
+        <h2 class="yr-h2">{s.figures}</h2>
+        <dl class="yr-figs" data-yr-figs></dl>
+      </section>
+
+      <section class="kt-card yr-card-wrap" aria-label={s.kicker}>
+        <canvas class="yr-canvas" width="1080" height="1350" data-yr-canvas role="img"></canvas>
+      </section>
+    </div>
+    <p class="kt-status" data-yr-fallback hidden>{s.noDraw}</p>
+  </div>
+</section>
+
+<style is:global>
+  .yr .yr-side .yr-note { margin: 12px 0; font-size: 0.95rem; line-height: 1.55; opacity: 0.85; }
+  .yr .yr-side .sa-btn { margin-top: 4px; }
+  .yr .yr-h2 { margin: 22px 0 8px; font-size: 1.05rem; }
+  .yr .yr-figs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin: 0; }
+  .yr .yr-figs div { min-width: 0; }
+  .yr .yr-figs dt { font-size: 0.85rem; opacity: 0.75; }
+  .yr .yr-figs dd { margin: 2px 0 0; font-family: 'Chakra Petch', ui-monospace, monospace; font-size: 1.2rem; font-weight: 700; overflow-wrap: anywhere; }
+  .yr .yr-card-wrap { padding: clamp(10px, 2vw, 16px); }
+  .yr .yr-canvas { display: block; width: 100%; max-width: 460px; height: auto; margin-inline: auto; border-radius: 10px; }
+  .yr [hidden] { display: none !important; }
+  @media (max-width: 600px) { .yr .yr-figs { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+  import type { en } from './strings';
+  import { readFuel } from '../fuel-log/logic';
+  import { readGarage } from '../garage/logic';
+  import { isEmpty, jod, recapFor, sampleRecap, yearChoices, type Recap } from './logic';
+
+  const root = document.querySelector<HTMLElement>('[data-yr]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const s = JSON.parse(root.dataset.copy ?? '{}') as typeof en;
+    const lang = root.dataset.lang === 'ar' ? 'ar' : 'en';
+    const q = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel);
+    const select = q<HTMLSelectElement>('[data-yr-year]')!;
+    const note = q('[data-yr-note]')!;
+    const canvas = q<HTMLCanvasElement>('[data-yr-canvas]')!;
+    const figs = q('[data-yr-figs]')!;
+    const status = q('[data-yr-status]')!;
+    const fallback = q('[data-yr-fallback]')!;
+    const btn = q<HTMLButtonElement>('[data-yr-download]')!;
+
+    const W = 1080;
+    const H = 1350;
+    const INK = '#1b2026';
+    const RED = '#d7261e';
+    const AMBER = '#f0a020';
+    const WHITE = '#ffffff';
+    const MUTED = '#a9b1ba';
+    const TRACK = '#2d353e';
+    const fontHead = lang === 'ar' ? '"Noto Kufi Arabic"' : '"Barlow Condensed"';
+    const fontBody = lang === 'ar' ? '"Almarai"' : '"Barlow"';
+    const fontNum = '"Chakra Petch"';
+    const FONTS = [`800 200px ${fontHead}`, `700 40px ${fontHead}`, `400 30px ${fontBody}`, `700 150px ${fontNum}`, `700 60px ${fontNum}`];
+
+    const load = <T,>(key: string, read: (raw: unknown) => T, fallbackValue: T): T => {
+      try {
+        return read(JSON.parse(window.localStorage.getItem(key) ?? 'null'));
+      } catch {
+        return fallbackValue;
+      }
+    };
+
+    const kmText = (n: number) => n.toLocaleString('en-US');
+
+    function drawCard(r: Recap) {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return false;
+      ctx.direction = 'ltr';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = INK;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = RED;
+      ctx.fillRect(0, 0, W, 18);
+      // header
+      ctx.fillStyle = AMBER;
+      ctx.font = `700 34px ${fontHead}`;
+      ctx.fillText(s.kicker.toUpperCase(), 80, 112);
+      ctx.fillStyle = MUTED;
+      ctx.font = `400 30px ${fontBody}`;
+      ctx.fillText(s.brand, 80, 158);
+      // stamp
+      const stamp = r.sample ? s.sampleStamp : s.deviceStamp;
+      ctx.font = `700 30px ${fontHead}`;
+      const sw = ctx.measureText(stamp).width + 44;
+      ctx.strokeStyle = r.sample ? AMBER : MUTED;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(W - 80 - sw, 80, sw, 52, 26);
+      ctx.stroke();
+      ctx.fillStyle = r.sample ? AMBER : MUTED;
+      ctx.fillText(stamp, W - 80 - sw + 22, 116);
+      // year
+      ctx.fillStyle = WHITE;
+      ctx.font = `800 200px ${fontHead}`;
+      ctx.fillText(String(r.year), 74, 372);
+      // km
+      ctx.fillStyle = RED;
+      ctx.font = `700 150px ${fontNum}`;
+      ctx.fillText(kmText(r.km), 80, 560);
+      ctx.fillStyle = MUTED;
+      ctx.font = `400 36px ${fontBody}`;
+      ctx.fillText(s.kmLabel, 80, 614);
+      // three figures
+      const cols: [string, string, number][] = [
+        [kmText(Math.round(r.litres)), `${s.fuelLabel} · ${s.litres}`, 80],
+        [jod(r.fils), s.spent, 400],
+        [r.lPer100 === null ? s.dash : r.lPer100.toFixed(1), s.per100, 720],
+      ];
+      cols.forEach(([v, label, x]) => {
+        ctx.fillStyle = WHITE;
+        ctx.font = `700 60px ${fontNum}`;
+        ctx.fillText(v, x, 730);
+        ctx.fillStyle = MUTED;
+        ctx.font = `400 26px ${fontBody}`;
+        ctx.fillText(label, x, 774);
+      });
+      // care
+      ctx.fillStyle = WHITE;
+      ctx.font = `700 60px ${fontNum}`;
+      ctx.fillText(String(r.services), 80, 890);
+      ctx.fillStyle = MUTED;
+      ctx.font = `400 26px ${fontBody}`;
+      ctx.fillText(`${s.careLabel} · ${s.services}`, 80, 934);
+      ctx.fillText(`${r.fills} ${s.fillUps}`, 400, 934);
+      // km by month: bars left to right in both languages, not mirrored
+      ctx.fillStyle = MUTED;
+      ctx.font = `700 26px ${fontHead}`;
+      ctx.fillText(s.byMonth, 80, 1010);
+      const top = 1050;
+      const base = 1230;
+      const max = Math.max(1, ...r.months);
+      const gap = 14;
+      const bw = (W - 160 - gap * 11) / 12;
+      ctx.fillStyle = TRACK;
+      ctx.fillRect(80, base, W - 160, 3);
+      r.months.forEach((v, i) => {
+        const x = 80 + i * (bw + gap);
+        const h = Math.max(v > 0 ? 8 : 0, (v / max) * (base - top));
+        ctx.fillStyle = v > 0 ? RED : TRACK;
+        ctx.fillRect(x, base - h, bw, h);
+        ctx.fillStyle = MUTED;
+        ctx.font = `400 26px ${fontNum}`;
+        ctx.fillText(s.months[i], x + bw / 2 - 8, 1270);
+      });
+      // footer
+      ctx.fillStyle = MUTED;
+      ctx.font = `400 26px ${fontBody}`;
+      ctx.fillText(s.brand, 80, 1325);
+      return true;
+    }
+
+    function listFigures(r: Recap) {
+      const rows: [string, string][] = [
+        [s.kmLabel, kmText(r.km)],
+        [`${s.fuelLabel} · ${s.litres}`, kmText(Math.round(r.litres))],
+        [s.spent, jod(r.fils)],
+        [s.per100, r.lPer100 === null ? s.dash : r.lPer100.toFixed(1)],
+        [`${s.careLabel} · ${s.services}`, String(r.services)],
+        [s.fillUps, String(r.fills)],
+      ];
+      figs.replaceChildren();
+      for (const [label, value] of rows) {
+        const wrap = document.createElement('div');
+        const dt = document.createElement('dt');
+        dt.textContent = label;
+        const dd = document.createElement('dd');
+        dd.textContent = value;
+        wrap.append(dt, dd);
+        figs.append(wrap);
+      }
+    }
+
+    function render() {
+      const year = Number(select.value);
+      const fills = load('sarhan:fuel', readFuel, []);
+      const cars = load('sarhan:garage', (raw) => readGarage(raw, new Date().getFullYear() + 1), []);
+      const real = recapFor(year, fills, cars);
+      const r = isEmpty(real) ? sampleRecap(year) : real;
+      note.hidden = !r.sample;
+      note.textContent = s.emptyNote;
+      listFigures(r);
+      const ok = drawCard(r);
+      fallback.hidden = ok;
+      canvas.setAttribute('aria-label', s.cardAlt.replace('{year}', String(year)).replace('{km}', kmText(r.km)).replace('{services}', String(r.services)));
+      canvas.dataset.sample = r.sample ? '1' : '0';
+      return r;
+    }
+
+    // Year choices: this year and the one before.
+    const labels = [s.yearNow, s.yearPrev];
+    yearChoices(new Date()).forEach((y, i) => select.append(new Option(`${labels[i]} (${y})`, String(y))));
+
+    select.addEventListener('change', () => {
+      status.textContent = '';
+      render();
+    });
+
+    btn.addEventListener('click', () => {
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          status.textContent = s.noDraw;
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `year-on-the-road-${select.value}-${lang}.png`;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+        status.textContent = s.downloaded;
+      }, 'image/png');
+    });
+
+    // Draw once the fonts are ready, so the card never uses a fallback face.
+    const start = async () => {
+      try {
+        await Promise.all(FONTS.map((f) => document.fonts.load(f)));
+        await document.fonts.ready;
+      } catch {
+        /* fall back to the system face */
+      }
+      render();
+    };
+    void start();
+  }
+</script>
