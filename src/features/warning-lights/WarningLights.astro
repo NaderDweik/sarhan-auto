@@ -1,0 +1,201 @@
+---
+// View #/warning-lights: tap a dashboard light, see how urgent it is and what to do.
+import { LIGHTS, badgeFor, sortByUrgency, SEVERITIES } from './logic';
+import { strings } from './strings';
+import Icon from '../../site/Icon.astro';
+
+interface Props { lang: 'en' | 'ar'; phone: string; }
+const { lang, phone } = Astro.props;
+const s = strings[lang];
+const tel = `tel:${phone.replace(/[^\d+]/g, '')}`;
+const lights = sortByUrgency(LIGHTS);
+const data = Object.fromEntries(
+  lights.map((l) => [l.id, { ...s.lights[l.id as keyof typeof s.lights], sev: s.sev[l.severity], hint: s.sevHint[l.severity], badge: badgeFor(l.severity) }])
+);
+---
+<section class="sa-view sa-wl" data-view="warning-lights" aria-labelledby="sa-h-wl" hidden>
+  <header class="sa-phead">
+    <div class="sa-wrap">
+      <p class="sa-kicker" data-rv>{s.kicker}</p>
+      <h1 class="sa-ptitle" id="sa-h-wl" tabindex="-1" data-rv>{s.title}</h1>
+      <p class="sa-lede" data-rv>{s.lead}</p>
+    </div>
+  </header>
+
+  <div class="sa-wrap sa-wl__in" data-wl data-wl-data={JSON.stringify(data)} data-rv>
+    <div class="sa-wl__board">
+      <h2 class="sa-h3">{s.groupLabel}</h2>
+      <ul class="sa-wl__grid">
+        {lights.map((l) => (
+          <li>
+            <button type="button" class="sa-wl__btn" data-wl-id={l.id} data-urg={badgeFor(l.severity)} aria-pressed="false" aria-controls="sa-wl-panel">
+              <span class="sa-wl__name">{s.lights[l.id as keyof typeof s.lights].name}</span>
+              <span class="sa-urg" data-urg={badgeFor(l.severity)}>{s.sev[l.severity]}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div class="sa-wl__legend">
+        <h2 class="sa-h3">{s.legendTitle}</h2>
+        <ul>
+          {SEVERITIES.map((sev) => (
+            <li>
+              <span class="sa-urg" data-urg={badgeFor(sev)}>{s.sev[sev]}</span>
+              <span>{s.sevHint[sev]}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+
+    <aside class="sa-panel sa-wl__panel" id="sa-wl-panel" aria-live="polite" data-wl-panel>
+      <p class="sa-wl__empty" data-wl-empty>{s.empty}</p>
+      <div class="sa-wl__detail" data-wl-detail hidden>
+        <span class="sa-urg" data-wl-badge>{''}</span>
+        <h2 class="sa-h2 sa-wl__head" data-wl-name tabindex="-1">{''}</h2>
+        <p class="sa-wl__hint" data-wl-hint>{''}</p>
+        <h3 class="sa-wl__h">{s.meansTitle}</h3>
+        <p data-wl-means>{''}</p>
+        <h3 class="sa-wl__h">{s.doTitle}</h3>
+        <p data-wl-todo>{''}</p>
+        <p class="sa-wl__call">
+          {s.callLine}{' '}
+          <a class="sa-link" href={tel} dir="ltr">{phone}<Icon name="phone" size={16} /></a>
+        </p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<script>
+  import { lightById, parseLightParam } from './logic';
+
+  type Copy = { name: string; means: string; todo: string; sev: string; hint: string; badge: string };
+  const root = document.querySelector<HTMLElement>('[data-wl]');
+
+  if (root) {
+    const empty = root.querySelector<HTMLElement>('[data-wl-empty]');
+    const detail = root.querySelector<HTMLElement>('[data-wl-detail]');
+    const badge = root.querySelector<HTMLElement>('[data-wl-badge]');
+    const name = root.querySelector<HTMLElement>('[data-wl-name]');
+    const hint = root.querySelector<HTMLElement>('[data-wl-hint]');
+    const means = root.querySelector<HTMLElement>('[data-wl-means]');
+    const todo = root.querySelector<HTMLElement>('[data-wl-todo]');
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-wl-id]'));
+
+    let copy: Record<string, Copy> = {};
+    try {
+      copy = JSON.parse(root.dataset.wlData || '{}') as Record<string, Copy>;
+    } catch {
+      copy = {};
+    }
+
+    // Only ids that exist in LIGHTS and in the copy get shown.
+    const pick = (id: string | null): Copy | null => {
+      if (!lightById(id) || !id || !Object.prototype.hasOwnProperty.call(copy, id)) return null;
+      return copy[id];
+    };
+
+    const show = (id: string | null, focus: boolean) => {
+      const c = pick(id);
+      buttons.forEach((b) => b.setAttribute('aria-pressed', c && b.dataset.wlId === id ? 'true' : 'false'));
+      if (!c || !detail || !empty || !badge || !name || !hint || !means || !todo) {
+        if (detail) detail.hidden = true;
+        if (empty) empty.hidden = false;
+        return;
+      }
+      badge.textContent = c.sev;
+      badge.dataset.urg = c.badge;
+      name.textContent = c.name;
+      hint.textContent = c.hint;
+      means.textContent = c.means;
+      todo.textContent = c.todo;
+      empty.hidden = true;
+      detail.hidden = false;
+      if (focus) name.focus({ preventScroll: true });
+    };
+
+    buttons.forEach((b) => {
+      b.addEventListener('click', () => {
+        const id = b.dataset.wlId ?? null;
+        show(id, true);
+        if (id) history.replaceState(null, '', `#/warning-lights?l=${encodeURIComponent(id)}`);
+      });
+    });
+
+    const onHash = (focus: boolean) => {
+      if (!window.location.hash.startsWith('#/warning-lights')) return;
+      show(parseLightParam(window.location.hash), focus);
+    };
+    window.addEventListener('hashchange', () => onHash(false));
+    onHash(false);
+  }
+</script>
+
+<style>
+  .sa-wl__in {
+    display: grid;
+    gap: clamp(22px, 3vw, 36px);
+    padding-block: clamp(30px, 4vw, 52px) clamp(40px, 5vw, 64px);
+  }
+  @media (min-width: 900px) {
+    .sa-wl__in { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
+    .sa-wl__panel { position: sticky; top: calc(var(--head-h) + 16px); }
+  }
+  .sa-wl__board { display: grid; gap: 18px; min-width: 0; }
+  .sa-wl__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+    gap: 10px;
+  }
+  .sa-wl__btn {
+    display: grid;
+    gap: 10px;
+    width: 100%;
+    min-height: 64px;
+    padding: 14px 16px;
+    background: var(--white);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-inline-start: 6px solid var(--sev, var(--blue));
+    border-radius: 12px;
+    text-align: start;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+  .sa-wl__btn[data-urg='safety'] { --sev: var(--red); }
+  .sa-wl__btn[data-urg='soon'] { --sev: var(--amber); }
+  .sa-wl__btn[data-urg='later'] { --sev: var(--teal); }
+  .sa-wl__btn:hover { border-color: var(--ink); }
+  .sa-wl__btn[aria-pressed='true'] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .sa-wl__btn:focus-visible,
+  .sa-wl__call a:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  .sa-wl__name {
+    font-family: var(--fd);
+    font-weight: var(--fdw);
+    font-size: 19px;
+    line-height: 1.15;
+  }
+  .sa-wl__legend { display: grid; gap: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .sa-wl__legend ul { display: grid; gap: 10px; }
+  .sa-wl__legend li { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: baseline; color: var(--mute); }
+  .sa-wl__empty { color: var(--mute); }
+  .sa-wl__detail { display: grid; gap: 12px; justify-items: start; }
+  .sa-wl__detail[hidden], .sa-wl__empty[hidden] { display: none; }
+  .sa-wl__head { font-family: var(--fd); font-weight: var(--fdw); }
+  .sa-wl__head:focus { outline: none; }
+  .sa-wl__hint { font-weight: 600; }
+  .sa-wl__h {
+    margin-top: 6px;
+    font-family: var(--fd);
+    font-weight: var(--fdw);
+    font-size: 15px;
+    text-transform: var(--tt);
+    letter-spacing: 0.04em;
+    color: var(--mute);
+  }
+  .sa-wl__call { margin-top: 6px; color: var(--mute); }
+  .sa-wl__call a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 700; color: var(--ink); }
+  @media (prefers-reduced-motion: reduce) {
+    .sa-wl__btn { transition: none; }
+  }
+</style>
