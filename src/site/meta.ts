@@ -25,6 +25,7 @@ export const meta: DemoMeta = {
       'Fixed-price menu that changes with car class',
       'Service booking with make/model, slots and pickup',
       'Odometer-based service planner',
+      'Dashboard warning light guide with urgency and next steps',
     ],
     ar: [
       'متتبّع تصليح مباشر برقم الطلب والتحقق من الموبايل',
@@ -33,12 +34,13 @@ export const meta: DemoMeta = {
       'قائمة أسعار ثابتة تتغيّر حسب فئة السيارة',
       'حجز صيانة باختيار السيارة والموعد والاستلام',
       'مخطّط صيانة حسب قراءة العدّاد',
+      'دليل أضواء لوحة القيادة مع مدى الخطورة والخطوة التالية',
     ],
   },
-  views: ['', 'services', 'book', 'track', 'about', '404'],
+  views: ['', 'services', 'book', 'track', 'about', 'warning-lights', '404'],
   pages: {
-    en: ['Home', 'Services & prices', 'Book a service', 'Track my car', 'About'],
-    ar: ['الرئيسية', 'الخدمات والأسعار', 'احجز صيانة', 'تتبّع سيارتي', 'من نحن'],
+    en: ['Home', 'Services & prices', 'Book a service', 'Track my car', 'About', 'Warning lights'],
+    ar: ['الرئيسية', 'الخدمات والأسعار', 'احجز صيانة', 'تتبّع سيارتي', 'من نحن', 'أضواء التحذير'],
   },
   palette: [
     { name: { en: 'Racing red', ar: 'أحمر السباق' }, hex: '#d7261e' },

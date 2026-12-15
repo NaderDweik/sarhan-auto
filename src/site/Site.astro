@@ -26,6 +26,8 @@ import DemoPhoto from '../Photo.astro';
 import { photosFor } from '../photo';
 import MapArt from './MapArt.astro';
 import Gauge from './Gauge.astro';
+import WarningLights from '../features/warning-lights/WarningLights.astro';
+import { strings as wlStrings } from '../features/warning-lights/strings';
 
 interface Props { lang: 'en' | 'ar'; }
 const { lang } = Astro.props;
@@ -67,6 +69,7 @@ const pad6 = (n: number) => String(n).padStart(6, '0');
 const demoJob = jobs[0];
 const ph = photosFor('sarhan-auto');
 const carPh = (j: Job) => ph[`car-${j.model}`];
+const W = wlStrings[lang];
 ---
 
 <div class="sa" data-sa data-lang={lang}>
@@ -458,6 +461,7 @@ const carPh = (j: Job) => ph[`car-${j.model}`];
             ))}
           </ul>
           <p class="sa-note">{S.note}</p>
+          <a class="sa-btn sa-btn--ghost" href="#/warning-lights"><Icon name="search" />{W.servicesLink}</a>
         </section>
       </div>
     </section>
@@ -1144,6 +1148,7 @@ const carPh = (j: Job) => ph[`car-${j.model}`];
         </section>
       </div>
     </section>
+    <WarningLights lang={lang} phone={t.footer.phone} />
   </main>
 
   <!-- ============ FOOTER ============ -->
@@ -1178,6 +1183,7 @@ const carPh = (j: Job) => ph[`car-${j.model}`];
           <h2 class="sa-foot__h">{t.footer.navTitle}</h2>
           <ul class="sa-foot__links">
             {t.nav.items.map((i) => <li><a href={navHref(i.id)}>{i.label}</a></li>)}
+            <li><a href="#/warning-lights">{W.footerLink}</a></li>
           </ul>
         </div>
       </div>
@@ -1323,11 +1329,11 @@ const carPh = (j: Job) => ph[`car-${j.model}`];
         openEl.innerHTML = '';
         const b = document.createElement('b');
         b.textContent = isOpen ? t.nav.open : t.nav.closed;
-        openEl.append(b);
+        // The separator sits outside the left-to-right span, so Arabic keeps the order "open now · 08:00 – 18:00".
         const span = document.createElement('span');
         span.dir = 'ltr';
-        span.textContent = isOpen ? ` · 08:00 – ${closeTxt}` : ` · 08:00`;
-        openEl.append(span);
+        span.textContent = isOpen ? `08:00 – ${closeTxt}` : '08:00';
+        openEl.append(b, document.createTextNode(' · '), span);
       }
       openDot?.classList.toggle('is-open', isOpen);
       if (clockEl) clockEl.textContent = now.hm;
