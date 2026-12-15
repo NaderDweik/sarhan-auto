@@ -1,0 +1,1371 @@
+// Sarhan Auto Care — all copy (EN + AR) plus language-neutral data
+// (price menu, car catalogue, demo repair jobs, workshop board).
+
+export type CarClass = 'small' | 'mid' | 'large' | 'hybrid';
+export type ServiceId = 's5k' | 's10k' | 's20k' | 's40k' | 'brakes' | 'ac' | 'align' | 'diag' | 'hybrid';
+export type ServiceCat = 'periodic' | 'repair' | 'check';
+export type Body = 'sedan' | 'hatch' | 'suv';
+export type PhotoKind = 'pads' | 'coolant' | 'wiper' | 'filter' | 'engine' | 'battery' | 'ac' | 'tyre' | 'done';
+export type Urgency = 'safety' | 'soon' | 'later';
+export type StepKey = 'in' | 'diag' | 'approval' | 'repair' | 'qc' | 'ready';
+export type MechId = 'khaled' | 'rami' | 'ahmad' | 'lina';
+export type ItemId =
+  | 'svc20'
+  | 'svc40'
+  | 'hvcheck'
+  | 'acGas'
+  | 'diag'
+  | 'align'
+  | 'rearPads'
+  | 'frontPads'
+  | 'inverter'
+  | 'wipers'
+  | 'cabin'
+  | 'acClutch';
+export type JobCode = 'SA-4821' | 'SA-3307' | 'SA-5190';
+export type IconName =
+  | 'oil'
+  | 'brake'
+  | 'ac'
+  | 'align'
+  | 'scan'
+  | 'battery'
+  | 'wrench'
+  | 'gauge'
+  | 'shield'
+  | 'check'
+  | 'x'
+  | 'arrow'
+  | 'clock'
+  | 'pin'
+  | 'phone'
+  | 'truck'
+  | 'chat'
+  | 'doc'
+  | 'card'
+  | 'camera'
+  | 'calendar'
+  | 'bolt'
+  | 'car'
+  | 'plus'
+  | 'minus'
+  | 'search';
+
+export const classes: CarClass[] = ['small', 'mid', 'large', 'hybrid'];
+export const steps: StepKey[] = ['in', 'diag', 'approval', 'repair', 'qc', 'ready'];
+export const VAT = 0.16;
+export const DELIVERY_FEE = 7;
+export const DELIVERY_FREE_FROM = 100;
+export const slots = ['08:00', '09:00', '10:00', '11:00', '12:30', '14:00', '15:30'];
+
+/** Fixed prices in JOD, labour + standard parts + 16% sales tax included. null = not applicable. */
+export interface Service {
+  id: ServiceId;
+  cat: ServiceCat;
+  icon: IconName;
+  /** duration in minutes */
+  mins: number;
+  price: Record<CarClass, number | null>;
+}
+export const services: Service[] = [
+  { id: 's5k', cat: 'periodic', icon: 'oil', mins: 45, price: { small: 26, mid: 32, large: 45, hybrid: 30 } },
+  { id: 's10k', cat: 'periodic', icon: 'oil', mins: 90, price: { small: 42, mid: 52, large: 68, hybrid: 48 } },
+  { id: 's20k', cat: 'periodic', icon: 'gauge', mins: 180, price: { small: 85, mid: 105, large: 135, hybrid: 98 } },
+  { id: 's40k', cat: 'periodic', icon: 'wrench', mins: 300, price: { small: 165, mid: 198, large: 250, hybrid: 185 } },
+  { id: 'brakes', cat: 'repair', icon: 'brake', mins: 90, price: { small: 45, mid: 55, large: 75, hybrid: 50 } },
+  { id: 'ac', cat: 'repair', icon: 'ac', mins: 60, price: { small: 30, mid: 35, large: 45, hybrid: 38 } },
+  { id: 'align', cat: 'repair', icon: 'align', mins: 45, price: { small: 18, mid: 20, large: 26, hybrid: 20 } },
+  { id: 'diag', cat: 'check', icon: 'scan', mins: 30, price: { small: 15, mid: 15, large: 15, hybrid: 15 } },
+  { id: 'hybrid', cat: 'check', icon: 'battery', mins: 60, price: { small: null, mid: null, large: null, hybrid: 25 } },
+];
+export const serviceById = (id: string) => services.find((s) => s.id === id);
+
+/** Next periodic service for an odometer reading. */
+export const nextService = (km: number): { at: number; id: ServiceId } => {
+  const at = Math.floor(km / 5000) * 5000 + 5000;
+  const id: ServiceId = at % 40000 === 0 ? 's40k' : at % 20000 === 0 ? 's20k' : at % 10000 === 0 ? 's10k' : 's5k';
+  return { at, id };
+};
+
+export interface Model {
+  id: string;
+  name: string;
+  cls: CarClass;
+  engine: string;
+}
+export interface Make {
+  id: string;
+  name: { en: string; ar: string };
+  models: Model[];
+}
+export const makes: Make[] = [
+  {
+    id: 'toyota',
+    name: { en: 'Toyota', ar: 'تويوتا' },
+    models: [
+      { id: 'yaris', name: 'Yaris', cls: 'small', engine: '1.5' },
+      { id: 'corolla', name: 'Corolla', cls: 'small', engine: '1.6' },
+      { id: 'camry', name: 'Camry', cls: 'mid', engine: '2.5' },
+      { id: 'prius', name: 'Prius', cls: 'hybrid', engine: '1.8 HEV' },
+      { id: 'chr', name: 'C-HR Hybrid', cls: 'hybrid', engine: '1.8 HEV' },
+      { id: 'rav4', name: 'RAV4', cls: 'mid', engine: '2.5' },
+      { id: 'landcruiser', name: 'Land Cruiser', cls: 'large', engine: '4.0' },
+    ],
+  },
+  {
+    id: 'hyundai',
+    name: { en: 'Hyundai', ar: 'هيونداي' },
+    models: [
+      { id: 'accent', name: 'Accent', cls: 'small', engine: '1.4' },
+      { id: 'elantra', name: 'Elantra', cls: 'mid', engine: '2.0' },
+      { id: 'sonata', name: 'Sonata Hybrid', cls: 'hybrid', engine: '2.0 HEV' },
+      { id: 'ioniq', name: 'Ioniq Hybrid', cls: 'hybrid', engine: '1.6 HEV' },
+      { id: 'tucson', name: 'Tucson', cls: 'mid', engine: '2.0' },
+      { id: 'santafe', name: 'Santa Fe', cls: 'large', engine: '3.5' },
+    ],
+  },
+  {
+    id: 'kia',
+    name: { en: 'Kia', ar: 'كيا' },
+    models: [
+      { id: 'picanto', name: 'Picanto', cls: 'small', engine: '1.2' },
+      { id: 'cerato', name: 'Cerato', cls: 'small', engine: '1.6' },
+      { id: 'niro', name: 'Niro Hybrid', cls: 'hybrid', engine: '1.6 HEV' },
+      { id: 'sportage', name: 'Sportage', cls: 'mid', engine: '2.0' },
+      { id: 'sorento', name: 'Sorento', cls: 'large', engine: '3.5' },
+    ],
+  },
+  {
+    id: 'ford',
+    name: { en: 'Ford', ar: 'فورد' },
+    models: [
+      { id: 'fusion', name: 'Fusion Hybrid', cls: 'hybrid', engine: '2.0 HEV' },
+      { id: 'focus', name: 'Focus', cls: 'small', engine: '1.6' },
+      { id: 'explorer', name: 'Explorer', cls: 'large', engine: '3.5' },
+    ],
+  },
+  {
+    id: 'mitsubishi',
+    name: { en: 'Mitsubishi', ar: 'ميتسوبيشي' },
+    models: [
+      { id: 'lancer', name: 'Lancer', cls: 'small', engine: '1.6' },
+      { id: 'outlander', name: 'Outlander', cls: 'mid', engine: '2.4' },
+      { id: 'pajero', name: 'Pajero', cls: 'large', engine: '3.8' },
+    ],
+  },
+  {
+    id: 'nissan',
+    name: { en: 'Nissan', ar: 'نيسان' },
+    models: [
+      { id: 'sunny', name: 'Sunny', cls: 'small', engine: '1.5' },
+      { id: 'xtrail', name: 'X-Trail', cls: 'mid', engine: '2.5' },
+      { id: 'patrol', name: 'Patrol', cls: 'large', engine: '5.6' },
+    ],
+  },
+  {
+    id: 'lexus',
+    name: { en: 'Lexus', ar: 'لكزس' },
+    models: [
+      { id: 'ct200h', name: 'CT 200h', cls: 'hybrid', engine: '1.8 HEV' },
+      { id: 'es300h', name: 'ES 300h', cls: 'hybrid', engine: '2.5 HEV' },
+      { id: 'rx', name: 'RX 350', cls: 'large', engine: '3.5' },
+    ],
+  },
+];
+export const years = Array.from({ length: 18 }, (_, i) => 2025 - i);
+
+export interface JobLine {
+  id: ItemId;
+  price: number;
+}
+export interface Extra extends JobLine {
+  urgency: Urgency;
+  photo: PhotoKind;
+  /** decision already made (locked) for jobs past approval */
+  locked?: 'approved' | 'declined';
+}
+export interface Job {
+  code: JobCode;
+  phone3: string;
+  make: string;
+  model: string;
+  year: number;
+  plate: string;
+  body: Body;
+  color: string;
+  odo: number;
+  bay: number;
+  mech: MechId;
+  /** index into steps */
+  step: number;
+  /** time each reached step was logged (HH:MM) */
+  times: string[];
+  base: JobLine[];
+  extras: Extra[];
+  photos: PhotoKind[];
+}
+export const jobs: Job[] = [
+  {
+    code: 'SA-4821',
+    phone3: '417',
+    make: 'toyota',
+    model: 'prius',
+    year: 2016,
+    plate: '22-48213',
+    body: 'hatch',
+    color: '#e9ecef',
+    odo: 118400,
+    bay: 3,
+    mech: 'rami',
+    step: 2,
+    times: ['08:12', '09:05', '10:40'],
+    base: [
+      { id: 'svc20', price: 98 },
+      { id: 'hvcheck', price: 25 },
+    ],
+    extras: [
+      { id: 'rearPads', price: 42, urgency: 'safety', photo: 'pads' },
+      { id: 'inverter', price: 55, urgency: 'soon', photo: 'coolant' },
+      { id: 'cabin', price: 14, urgency: 'soon', photo: 'filter' },
+      { id: 'wipers', price: 12, urgency: 'later', photo: 'wiper' },
+    ],
+    photos: ['battery', 'engine'],
+  },
+  {
+    code: 'SA-3307',
+    phone3: '253',
+    make: 'hyundai',
+    model: 'elantra',
+    year: 2019,
+    plate: '13-30742',
+    body: 'sedan',
+    color: '#9aa3ad',
+    odo: 86200,
+    bay: 5,
+    mech: 'ahmad',
+    step: 3,
+    times: ['07:58', '08:40', '09:30', '11:15'],
+    base: [
+      { id: 'diag', price: 15 },
+      { id: 'acGas', price: 35 },
+    ],
+    extras: [
+      { id: 'acClutch', price: 78, urgency: 'safety', photo: 'ac', locked: 'approved' },
+      { id: 'cabin', price: 14, urgency: 'later', photo: 'filter', locked: 'declined' },
+    ],
+    photos: ['ac', 'engine'],
+  },
+  {
+    code: 'SA-5190',
+    phone3: '908',
+    make: 'kia',
+    model: 'sportage',
+    year: 2021,
+    plate: '10-51906',
+    body: 'suv',
+    color: '#24415f',
+    odo: 40150,
+    bay: 1,
+    mech: 'khaled',
+    step: 5,
+    times: ['08:05', '08:50', '09:20', '09:45', '13:10', '14:25'],
+    base: [
+      { id: 'svc40', price: 198 },
+      { id: 'align', price: 20 },
+    ],
+    extras: [{ id: 'frontPads', price: 55, urgency: 'safety', photo: 'pads', locked: 'approved' }],
+    photos: ['tyre', 'done'],
+  },
+];
+export const jobByCode = (code: string) => jobs.find((j) => j.code === code.trim().toUpperCase());
+export const modelOf = (makeId: string, modelId: string) => makes.find((m) => m.id === makeId)?.models.find((m) => m.id === modelId);
+
+/** The live workshop board on the home page (replaces the old whiteboard). */
+export const board: { bay: number; car: string; plate: string; step: number; eta: string }[] = [
+  { bay: 1, car: 'Kia Sportage 2021', plate: '10-51906', step: 5, eta: '14:25' },
+  { bay: 2, car: 'Toyota Camry 2018', plate: '17-22051', step: 1, eta: '15:30' },
+  { bay: 3, car: 'Toyota Prius 2016', plate: '22-48213', step: 2, eta: '16:00' },
+  { bay: 4, car: 'Ford Fusion Hybrid 2017', plate: '30-77140', step: 4, eta: '13:45' },
+  { bay: 5, car: 'Hyundai Elantra 2019', plate: '13-30742', step: 3, eta: '15:00' },
+  { bay: 6, car: 'Mitsubishi Pajero 2014', plate: '11-60398', step: 0, eta: '17:00' },
+];
+
+const en = {
+  brand: 'Sarhan Auto Care',
+  brandShort: 'SARHAN',
+  nav: {
+    items: [
+      { id: 'home', label: 'Home' },
+      { id: 'services', label: 'Services & prices' },
+      { id: 'book', label: 'Book a service' },
+      { id: 'track', label: 'Track my car' },
+      { id: 'about', label: 'About' },
+    ],
+    cta: 'Track my car',
+    menu: 'Menu',
+    skip: 'Skip to content',
+    homeLabel: 'Sarhan Auto Care — home',
+    primary: 'Main',
+    open: 'Open now',
+    closed: 'Closed now',
+  },
+  common: {
+    jod: 'JOD',
+    km: 'km',
+    min: 'min',
+    hr: 'h',
+    from: 'from',
+    na: 'n/a',
+    bay: 'Bay',
+    plate: 'Plate',
+    inclVat: 'incl. 16% sales tax',
+    today: 'Today',
+    call: 'Call the workshop',
+    whatsapp: 'Message us',
+    book: 'Book a service',
+    track: 'Track a repair',
+  },
+  classes: {
+    label: 'Your car class',
+    small: 'Small',
+    mid: 'Medium',
+    large: 'Large / 4×4',
+    hybrid: 'Hybrid',
+    hint: {
+      small: 'up to 1.6 L',
+      mid: '1.6 – 2.5 L',
+      large: '2.5 L + / SUV',
+      hybrid: 'any hybrid',
+    },
+  },
+  steps: {
+    in: 'Checked in',
+    diag: 'Diagnosis',
+    approval: 'Awaiting approval',
+    repair: 'In repair',
+    qc: 'Quality check',
+    ready: 'Ready',
+  },
+  stepsShort: {
+    in: 'In',
+    diag: 'Diag',
+    approval: 'Approval',
+    repair: 'Repair',
+    qc: 'QC',
+    ready: 'Ready',
+  },
+  services: {
+    s5k: {
+      name: 'Minor service — 5,000 km',
+      short: 'Oil & filter',
+      desc: 'The quick one: fresh oil, a new filter and the checks that catch small things early.',
+      inc: ['Engine oil (grade for your car)', 'Oil filter', 'Fluid top-ups', '15-point safety check'],
+    },
+    s10k: {
+      name: 'Standard service — 10,000 km',
+      short: 'Oil, filters, 30 checks',
+      desc: 'Everything in the minor service plus the air filter and a proper look underneath.',
+      inc: ['Everything in 5,000 km', 'Air filter', 'Tyre rotation', '30-point inspection report'],
+    },
+    s20k: {
+      name: 'Major service — 20,000 km',
+      short: 'Filters, fluids, plugs check',
+      desc: 'A deeper service: cabin filter, brake fluid and spark plugs inspected, with a written report.',
+      inc: ['Everything in 10,000 km', 'Cabin (AC) filter', 'Brake fluid change', 'Spark plug inspection', 'Battery load test'],
+    },
+    s40k: {
+      name: 'Full service — 40,000 km',
+      short: 'Plugs, coolant, gearbox oil',
+      desc: 'The big milestone. New plugs, coolant and gearbox oil — the service most garages skip.',
+      inc: ['Everything in 20,000 km', 'New spark plugs', 'Coolant flush', 'Automatic gearbox oil', 'Throttle body clean'],
+    },
+    brakes: {
+      name: 'Front brake pads',
+      short: 'Pads + disc check',
+      desc: 'Quality pads fitted, discs measured and the whole system tested on the road.',
+      inc: ['Front brake pads (OEM-grade)', 'Disc thickness measured', 'Calipers cleaned & greased', 'Road test'],
+    },
+    ac: {
+      name: 'AC re-gas & leak test',
+      short: 'Cold air before summer',
+      desc: 'We pull a vacuum, find leaks with UV dye and refill to the exact factory weight.',
+      inc: ['Vacuum & leak test', 'UV dye check', 'Refrigerant to factory weight', 'Vent temperature report'],
+    },
+    align: {
+      name: 'Wheel alignment & balancing',
+      short: 'Straight & smooth',
+      desc: 'Laser alignment and four-wheel balancing — before and after printout included.',
+      inc: ['4-wheel laser alignment', 'Wheel balancing', 'Tyre pressure set', 'Before / after printout'],
+    },
+    diag: {
+      name: 'Computer diagnostics',
+      short: 'Warning light? Start here',
+      desc: 'A full scan of every module, read by a technician — not just a code on a screen.',
+      inc: ['Full module scan', 'Live data review', 'Plain-language report', 'Free if we do the repair'],
+    },
+    hybrid: {
+      name: 'Hybrid battery health check',
+      short: 'Every cell, measured',
+      desc: 'We read each battery block, check the cooling fan and inverter coolant, and give you a health score.',
+      inc: ['Block-by-block voltage test', 'Battery cooling fan clean', 'Inverter coolant check', 'Health score report'],
+    },
+  },
+  cats: {
+    periodic: 'Periodic service',
+    repair: 'Repairs',
+    check: 'Checks & diagnostics',
+  },
+  items: {
+    svc20: { name: '20,000 km major service (hybrid)', why: '' },
+    svc40: { name: '40,000 km full service (medium)', why: '' },
+    hvcheck: { name: 'Hybrid battery health check', why: '' },
+    acGas: { name: 'AC re-gas & leak test', why: '' },
+    diag: { name: 'Computer diagnostics', why: '' },
+    align: { name: 'Wheel alignment & balancing', why: '' },
+    rearPads: {
+      name: 'Rear brake pads',
+      why: 'Down to 2 mm on the left side. Below 3 mm we strongly recommend replacing — braking distance gets longer.',
+    },
+    frontPads: {
+      name: 'Front brake pads',
+      why: 'Worn to 3 mm with a squeal at low speed. Replaced with OEM-grade pads.',
+    },
+    inverter: {
+      name: 'Inverter coolant flush',
+      why: 'Coolant is brown and below the minimum line. Old coolant lets the inverter run hot in summer traffic.',
+    },
+    cabin: {
+      name: 'Cabin (AC) filter',
+      why: 'Blocked with dust — weak airflow and a musty smell from the vents.',
+    },
+    wipers: {
+      name: 'Front wiper blades',
+      why: 'Rubber is cracked and smearing. Not urgent until the rain starts.',
+    },
+    acClutch: {
+      name: 'AC compressor clutch',
+      why: 'Clutch gap too wide, so the compressor cuts out at idle. That is why the air goes warm at traffic lights.',
+    },
+  },
+  urgency: {
+    safety: 'Safety',
+    soon: 'Recommended',
+    later: 'Can wait',
+  },
+  photos: {
+    pads: 'Brake pad thickness gauge — 2 mm left',
+    coolant: 'Inverter coolant reservoir, below MIN',
+    wiper: 'Cracked wiper rubber, close up',
+    filter: 'Old cabin filter next to a new one',
+    engine: 'Engine bay after service',
+    battery: 'Hybrid battery block readings',
+    ac: 'AC pressure gauges at idle',
+    tyre: 'Tread depth: 6.5 mm, even wear',
+    done: 'Washed and ready in the pickup bay',
+  },
+  mechs: {
+    khaled: { name: 'Khaled Sarhan', role: 'Founder · master technician', years: '24 years' },
+    rami: { name: 'Rami Odeh', role: 'Hybrid systems lead', years: '11 years' },
+    ahmad: { name: 'Ahmad Nsour', role: 'AC & auto electrics', years: '9 years' },
+    lina: { name: 'Lina Zoubi', role: 'Service advisor', years: '6 years' },
+  },
+  home: {
+    kicker: 'Independent garage · Marka industrial area, Amman',
+    title: ['Your car,', 'live from', 'the workshop.'],
+    sub: 'Service and repair for every make — and real hybrid specialists. Watch each step of your repair on your phone, approve extra work item by item, and pay exactly the price on the menu.',
+    ctaPrimary: 'Book a service',
+    ctaSecondary: 'Track a repair',
+    trustA: 'Fixed-price menu',
+    trustB: '6-month warranty',
+    trustC: 'Hybrid certified',
+    dashLabel: 'Live repair card for job SA-4821',
+    dashTitle: 'Live job card',
+    dashCar: 'Toyota Prius 2016',
+    dashStatus: 'Waiting for your OK on 4 items',
+    dashOpen: 'Open the demo tracker',
+    gaugeLabel: 'Progress',
+    stats: [
+      { n: 11400, u: '+', l: 'cars serviced since 2009' },
+      { n: 6, u: '', l: 'lifts, including a high-voltage hybrid bay' },
+      { n: 0, u: ' JOD', l: 'charged for work you did not approve' },
+      { n: 4.9, u: '/5', l: 'average from 1,300+ Google reviews' },
+    ],
+    problemKicker: 'Why we rebuilt how we work',
+    problemTitle: 'No more “is it ready yet?” phone calls.',
+    problemBody: 'We used to run the workshop off a whiteboard and a ringing phone. Customers waited on hold for updates, agreed to extra work over a crackly line, and saw a bill that felt like a guess. So we changed all of it.',
+    pillars: [
+      { icon: 'gauge', t: 'Live repair tracker', b: 'Your job code shows every step — from check-in to ready — with notes and photos from the mechanic.' },
+      { icon: 'check', t: 'Approve every dinar', b: 'Found something extra? You see the photo, the reason and the price, then approve or decline each item.' },
+      { icon: 'doc', t: 'Prices on the menu', b: 'Fixed prices by car class, tax included. The price you book is the price you pay.' },
+    ],
+    boardKicker: 'The whiteboard, retired',
+    boardTitle: 'Today on the workshop floor',
+    boardNote: 'Plates are shown in full only to the car owner. Updated as mechanics log each step.',
+    boardCols: { bay: 'Bay', car: 'Car', plate: 'Plate', status: 'Status', eta: 'Ready by' },
+    servicesKicker: 'Popular services',
+    servicesTitle: 'Clear prices, before you hand over the keys.',
+    servicesLink: 'See the full price menu',
+    hybridKicker: 'Hybrid specialists',
+    hybridTitle: 'Half of Amman drives a hybrid. We actually know how to fix them.',
+    hybridBody: 'Our hybrid bay has insulated tools, a high-voltage isolation procedure and technicians trained to Level 3. We test battery blocks one by one — so you replace one module, not the whole pack.',
+    hybridList: ['Battery block testing & rebalancing', 'Inverter coolant service', 'Brake actuator & regenerative braking', 'Hybrid warning lights diagnosed same day'],
+    hybridCta: 'Book a hybrid check — 25 JOD',
+    howKicker: 'How it works',
+    howTitle: 'Four steps. No surprises.',
+    how: [
+      { t: 'Book online', b: 'Pick your car and service. The price is fixed before you arrive.' },
+      { t: 'Drop off or get picked up', b: 'Bring it to Marka, or we collect it from your door for 7 JOD.' },
+      { t: 'Follow it live', b: 'Your job code opens a live tracker with notes and photos.' },
+      { t: 'Approve, then pay', b: 'Say yes or no to any extra item. Pay by card, CliQ or cash.' },
+    ],
+    reviewsKicker: 'What drivers say',
+    reviews: [
+      { q: 'They sent a photo of my brake pads with the price. I said yes from the office and picked up the car at five. First garage I have trusted in years.', n: 'Samer K.', c: 'Hyundai Tucson' },
+      { q: 'Another place quoted me 1,800 JOD for a new hybrid battery. Rami replaced two blocks for a fraction of that. Still running perfectly.', n: 'Hala M.', c: 'Toyota Prius' },
+      { q: 'I booked the 40,000 service online, paid exactly what the site said, and they even printed the alignment before and after.', n: 'Omar A.', c: 'Kia Sportage' },
+    ],
+    ctaTitle: 'Car due a service?',
+    ctaBody: 'Book in two minutes. Fixed price, live tracking and a 6-month warranty on every job.',
+    ctaButton: 'Book a service',
+  },
+  servicesPage: {
+    kicker: 'Price menu',
+    title: 'Fixed prices. By car class. Tax included.',
+    intro: 'Choose your car class and every price on this page updates. Labour, standard parts and 16% sales tax are included. If we find anything extra, nothing happens until you approve it.',
+    classTitle: 'Show prices for',
+    duration: 'Time in the workshop',
+    includes: 'What’s included',
+    book: 'Book this',
+    hybridOnly: 'Hybrid cars only',
+    odoKicker: 'Service planner',
+    odoTitle: 'Which service is next?',
+    odoIntro: 'Drag to your current odometer reading and we’ll tell you what’s due.',
+    odoLabel: 'Current odometer',
+    odoNext: 'Next service due at',
+    odoIs: 'That’s the',
+    odoBook: 'Book it',
+    extrasTitle: 'Also good to know',
+    extras: [
+      { t: 'Free 15-point check', b: 'With any booking — tyres, lights, wipers, fluids and battery.' },
+      { t: 'Your parts or ours', b: 'Bring your own parts and we charge labour only. No judgement.' },
+      { t: 'Old parts returned', b: 'Every replaced part is bagged in your boot so you can see it.' },
+      { t: 'Pickup & delivery', b: '7 JOD anywhere in Amman — free for jobs over 100 JOD.' },
+    ],
+    note: 'Prices for European and luxury makes are quoted after a free inspection.',
+  },
+  book: {
+    kicker: 'Book a service',
+    title: 'Two minutes. A fixed price. No phone tag.',
+    intro: 'Tell us about your car, pick a service and a drop-off time. We confirm by SMS within 15 minutes during opening hours.',
+    stepCar: 'Your car',
+    stepService: 'Service',
+    stepWhen: 'Drop-off',
+    stepPickup: 'Pickup & delivery',
+    stepYou: 'Your details',
+    make: 'Make',
+    model: 'Model',
+    year: 'Year',
+    choose: 'Choose…',
+    chooseMakeFirst: 'Choose a make first',
+    classIs: 'Price class',
+    classNone: 'Choose your car to see prices',
+    servicesHint: 'Choose one or more. Prices are for your car class.',
+    date: 'Drop-off date',
+    dateHint: 'Saturday to Thursday. We are closed on Fridays.',
+    time: 'Drop-off time',
+    pickupLabel: 'How will the car get to us?',
+    pickupSelf: 'I’ll drop it off',
+    pickupSelfD: 'Marka industrial area · free',
+    pickupUs: 'Pick up & deliver',
+    pickupUsD: '7 JOD · free over 100 JOD',
+    area: 'Pickup area',
+    areas: ['Marka', 'Tabarbour', 'Abu Nseir', 'Khalda', 'Sweileh', 'Jabal Amman', 'Abdoun', 'Tla’ Al-Ali', 'Shmeisani', 'Dabouq'],
+    address: 'Street & building',
+    addressPh: 'e.g. Wasfi Al-Tal St, building 18',
+    name: 'Full name',
+    namePh: 'e.g. Omar Haddad',
+    phone: 'Mobile number',
+    phonePh: '\u2066079\u00a0123\u00a04567\u2069',
+    km: 'Odometer (optional)',
+    kmPh: 'e.g. 64,500',
+    notes: 'Anything we should know? (optional)',
+    notesPh: 'e.g. squeak from the front left when braking',
+    notesShort: 'Notes',
+    summary: 'Your booking',
+    sumCar: 'Car',
+    sumServices: 'Services',
+    sumWhen: 'Drop-off',
+    sumPickup: 'Pickup',
+    sumNone: '—',
+    subtotal: 'Services',
+    delivery: 'Pickup & delivery',
+    free: 'Free',
+    total: 'Total to pay',
+    totalNote: 'Fixed price, tax included. Pay after the work is done.',
+    submit: 'Confirm booking',
+    errors: {
+      make: 'Choose the make of your car.',
+      model: 'Choose the model.',
+      year: 'Choose the year.',
+      services: 'Choose at least one service.',
+      date: 'Choose a drop-off date (Saturday – Thursday).',
+      friday: 'We’re closed on Fridays — please pick another day.',
+      past: 'That date has already passed.',
+      time: 'Choose a drop-off time.',
+      area: 'Choose your pickup area.',
+      address: 'Add a street and building so the driver can find you.',
+      name: 'Please write your name (at least 2 letters).',
+      phone: 'Enter a Jordanian mobile, e.g. 079 123 4567.',
+      summary: 'Please fix the highlighted fields.',
+    },
+    noticeTitle: 'Booking received',
+    noticeBody: 'On the real site this would reserve your lift, text you a job code and open your live tracker. This is a demo, so nothing was sent.',
+    previewHead: 'SARHAN AUTO CARE — Booking',
+    previewCode: 'Job code',
+    previewTrack: 'Track live at sarhanauto.jo/track',
+    sending: 'Sending your booking…',
+    saved: 'Booking saved on this device. Job code {code}. Track it with your last 3 phone digits.',
+  },
+  track: {
+    kicker: 'Live repair tracker',
+    title: 'Where’s my car?',
+    intro: 'Enter the job code from your SMS and the last 3 digits of your phone number.',
+    code: 'Job code',
+    codePh: 'SA-0000',
+    phone3: 'Last 3 digits of your phone',
+    phone3Ph: '000',
+    submit: 'Show my car',
+    demoLabel: 'Try a demo job',
+    demoHint: 'Tap one — it fills both fields.',
+    demoStatus: {
+      'SA-4821': 'Needs approval',
+      'SA-3307': 'In repair',
+      'SA-5190': 'Ready',
+    },
+    searching: 'Looking up {code}…',
+    found: 'Showing job {code}: {car}, status {status}.',
+    notFound: 'We couldn’t find job {code}. Check the code in your SMS.',
+    badCode: 'Job codes look like SA-4821.',
+    badPhone: 'Enter the last 3 digits of the phone number on the booking.',
+    mismatch: 'Those digits don’t match the phone number on this job.',
+    switchJob: 'Look up another car',
+    status: 'Status',
+    mechanic: 'Your mechanic',
+    odo: 'Odometer',
+    eta: 'Estimated ready',
+    checkedIn: 'Checked in',
+    progress: 'Repair progress',
+    timeline: 'Repair timeline',
+    pending: 'Pending',
+    now: 'Now',
+    notes: 'Mechanic notes',
+    photos: 'Photos from the bay',
+    estimate: 'Itemised estimate',
+    item: 'Item',
+    price: 'Price',
+    approvedExtra: 'Approved extra',
+    total: 'Total',
+    vatNote: 'Includes 16% sales tax: {vat} JOD',
+    extraTitle: 'Extra work found',
+    extraIntro: 'While working on your car we found the items below. Nothing extra is done without your OK — approve or decline each one.',
+    approve: 'Approve',
+    decline: 'Decline',
+    approved: 'Approved',
+    declined: 'Declined',
+    lockedOn: 'Decided online at {time}',
+    undecided: '{n} of {total} items still need a decision',
+    allDecided: 'All items decided — send them to the workshop.',
+    ifApproved: 'Approved extras',
+    newTotal: 'New total',
+    send: 'Send my decisions',
+    sentTitle: 'Decisions sent to the workshop',
+    sentBody: 'On the real site Rami would get your decisions instantly on the bay tablet and start the approved work. In this demo they are saved in your browser.',
+    sentNote: 'Thanks — approvals received. Starting on the approved items now.',
+    sentPill: 'Decisions sent',
+    reset: 'Reset this demo job',
+    resetDone: 'Demo job reset.',
+    saved: 'Saved on this device',
+    readyTitle: 'Your car is ready for pickup',
+    readyBody: 'Collect it from the pickup bay until 18:00 today. Old parts are bagged in the boot.',
+    payTitle: 'Pay your invoice',
+    payCounter: 'At the counter',
+    payCounterD: 'Cash or card when you collect',
+    payCliq: 'CliQ transfer',
+    payCliqD: 'Alias: SARHANAUTO',
+    payCard: 'Pay online by card',
+    payCardD: 'Visa / Mastercard, secure link',
+    payBtn: 'Pay {total} JOD',
+    payTitleDone: 'Payment is switched off',
+    payBody: 'A real tracker would open a secure card page or show CliQ instructions. This is a demo, so no payment was taken.',
+    invoice: 'Download invoice (PDF)',
+    invoiceTitle: 'Invoice preview',
+    invoiceBody: 'On the real site this downloads a tax invoice with your job code and warranty terms.',
+    deliver: 'Deliver it to me (+7 JOD)',
+    deliverTitle: 'Delivery requested',
+    deliverBody: 'On the real site a driver would be assigned and you would get their name and plate by SMS.',
+    callTitle: 'Calling the bay',
+    callBody: 'On the real site this would call your mechanic directly on the workshop line: +962 6 489 0217.',
+    msgTitle: 'Message the service desk',
+    msgBody: 'On the real site this opens a WhatsApp chat with Lina at the service desk on +962 79 640 2217.',
+    warrantyLine: 'Covered by our 6-month / 10,000 km warranty.',
+    repairLive: 'Working on it now',
+    readyBy: 'Ready by {eta}',
+    lastJob: 'Open {code} again',
+    mineTitle: 'Bookings on this device',
+    mineHint: 'Saved in this browser. Tap one to fill in its code.',
+    mineNone: 'No bookings saved on this device yet.',
+    mineFill: 'Code filled in. Now enter the last 3 digits of your phone.',
+    mineHeading: 'Your booking {code}',
+    mineStatus: 'Live progress. This demo moves one step every 2 minutes.',
+    mineUpdated: 'Updated {time} (Amman time)',
+    mineDone: 'Ready for pickup',
+    mineCar: 'Car',
+    minePlanned: 'Drop-off',
+    mineTotal: 'Total',
+    mineBack: 'Back to search',
+    mineFound: '{code} found. Status: {status}.',
+  },
+  notFound: {
+    kicker: 'Error 404',
+    title: 'We couldn’t find that page.',
+    body: 'The link may be old or mistyped. Head back home, or go straight to booking a service or tracking your car.',
+    home: 'Back to home',
+    book: 'Book a service',
+    track: 'Track my car',
+  },
+  jobs: {
+    'SA-4821': {
+      eta: '16:00',
+      status: 'Waiting for your decision on extra items',
+      notes: [
+        { t: '08:12', x: 'Checked in by Lina. 118,400 km, half a tank, small scratch on the rear bumper noted.' },
+        { t: '09:05', x: 'Hybrid battery tested block by block: all 14 blocks within 0.2 V. Health score 86 / 100 — very good for the age.' },
+        { t: '10:10', x: '20,000 km service done: oil, filters and brake fluid changed.' },
+        { t: '10:40', x: 'Found 4 extra items on the lift — photos and prices below. The rear pads are the one I would not leave.' },
+      ],
+    },
+    'SA-3307': {
+      eta: '15:00',
+      status: 'AC compressor clutch being fitted',
+      notes: [
+        { t: '07:58', x: 'Checked in. Complaint: AC blows warm when stopped at lights.' },
+        { t: '08:40', x: 'No leaks under UV. Pressures fine while driving, drop at idle — clutch gap is 0.9 mm, spec is 0.5 mm.' },
+        { t: '09:30', x: 'Customer approved the clutch online and declined the cabin filter for now. Part ordered from Marka, here by 11.' },
+        { t: '11:15', x: 'Part arrived. Fitting the clutch now, then re-gas and a 20-minute idle test.' },
+      ],
+    },
+    'SA-5190': {
+      eta: '14:25',
+      status: 'Ready for pickup',
+      notes: [
+        { t: '08:05', x: 'Checked in for the 40,000 km service and alignment. Pulls slightly to the right.' },
+        { t: '09:20', x: 'Front pads at 3 mm with a squeal — sent photo, approved online at 09:42.' },
+        { t: '13:10', x: 'All work done. Alignment corrected (was 0.6° toe-out front right), printout in the glovebox.' },
+        { t: '14:25', x: 'Quality check passed by Khaled, road-tested 8 km. Washed and parked in the pickup bay.' },
+      ],
+    },
+  },
+  about: {
+    kicker: 'About Sarhan',
+    title: 'A family garage that decided to show its work.',
+    story: [
+      'Khaled Sarhan opened a two-lift workshop in Marka in 2009 with a toolbox from his father and a reputation from fifteen years at a main dealer. Word spread the old way: through taxi drivers, who are the hardest customers in Amman to please.',
+      'When hybrids took over Jordan’s roads, we invested early — insulated tools, a high-voltage bay and proper training — because nobody else nearby wanted to touch them.',
+      'In 2025 we threw out the whiteboard. Every job now has a live tracker, every extra item needs your approval, and every price is printed before you arrive. Our phone rings less. Our customers come back more.',
+    ],
+    whyKicker: 'Why drivers choose us',
+    why: [
+      { icon: 'doc', t: 'Fixed, published prices', b: 'The menu price is the invoice price. Tax included, no “shop fees”.' },
+      { icon: 'camera', t: 'Photos of everything', b: 'You see what we see — worn parts, readings and the finished job.' },
+      { icon: 'battery', t: 'Real hybrid expertise', b: 'Block-level battery repair instead of a 1,800 JOD replacement.' },
+      { icon: 'shield', t: 'Written warranty', b: '6 months or 10,000 km on all labour and the parts we supply.' },
+    ],
+    warrantyKicker: 'Warranty',
+    warrantyTitle: '6 months or 10,000 km. On every job.',
+    warrantyBody: 'If something we fixed fails within six months or 10,000 km — whichever comes first — we fix it again for free, parts and labour. Just bring your job code.',
+    warrantyList: ['All labour, every service', 'Parts we supply: manufacturer warranty on top', 'Hybrid battery block repairs: 12 months', 'Transferable if you sell the car'],
+    certKicker: 'Certifications',
+    certs: [
+      { t: 'High-voltage Level 3', b: 'Hybrid & EV safe-work training' },
+      { t: 'Refrigerant licence', b: 'R134a & R1234yf handling' },
+      { t: 'Calibrated scanners', b: 'Dealer-level diagnostic tools, checked yearly' },
+      { t: 'Clean workshop', b: 'Waste oil & batteries collected for recycling' },
+    ],
+    teamKicker: 'The team',
+    teamTitle: 'The people on the tools.',
+    faqTitle: 'Questions we get every week',
+    faq: [
+      { q: 'Do you work on all makes?', a: 'Yes — Japanese, Korean and American cars are our everyday work. European and luxury cars get a free inspection and a written quote first.' },
+      { q: 'Will servicing here void my dealer warranty?', a: 'No. We use parts and oils that meet the manufacturer’s spec and stamp your service book, which keeps the warranty valid.' },
+      { q: 'What if I don’t approve an extra item?', a: 'Then we don’t do it. You only pay for the booked service and anything you approved. We’ll note it on your record so you can come back later.' },
+      { q: 'How long does a service take?', a: 'A 5,000 km service is about 45 minutes. A 40,000 km service is a few hours — drop it off in the morning and collect after lunch.' },
+      { q: 'Do I need an appointment?', a: 'Walk-ins are welcome, but booked cars go first. Online bookings also lock in the menu price.' },
+    ],
+    visitKicker: 'Visit the workshop',
+    visitTitle: 'Find us in Marka',
+    directions: 'Airport Road exit to Marka, second right after the Total station, look for the red roller doors.',
+    mapLabel: 'Map illustration: Sarhan Auto Care in the Marka industrial area, near Airport Road and Amman Civil Airport',
+    mapPins: { garage: 'Sarhan Auto Care', airport: 'Civil Airport', road: 'Airport Rd', sahab: 'to Sahab', downtown: 'to Downtown' },
+    getDirections: 'Get directions',
+    directionsTitle: 'Directions',
+    directionsBody: 'On the real site this opens Google Maps with the garage pinned.',
+  },
+  footer: {
+    tagline: 'Honest car care, shown step by step.',
+    hoursTitle: 'Opening hours',
+    hours: [
+      { d: 'Saturday – Wednesday', t: '08:00 – 18:00' },
+      { d: 'Thursday', t: '08:00 – 16:00' },
+      { d: 'Friday', t: 'Closed' },
+    ],
+    visitTitle: 'Workshop',
+    address: ['Industrial St 14, Marka', 'Amman, Jordan'],
+    phone: '\u2066+962\u00a06\u00a0489\u00a00217\u2069',
+    mobile: '\u2066+962\u00a079\u00a0640\u00a02217\u2069',
+    navTitle: 'Explore',
+    rights: '© 2026 Sarhan Auto Care. A fictional business — concept demo.',
+    top: 'Back to top',
+  },
+};
+
+export type Copy = typeof en;
+
+const ar: Copy = {
+  brand: 'سرحان لصيانة السيارات',
+  brandShort: 'سرحان',
+  nav: {
+    items: [
+      { id: 'home', label: 'الرئيسية' },
+      { id: 'services', label: 'الخدمات والأسعار' },
+      { id: 'book', label: 'احجز صيانة' },
+      { id: 'track', label: 'تتبّع سيارتي' },
+      { id: 'about', label: 'من نحن' },
+    ],
+    cta: 'تتبّع سيارتي',
+    menu: 'القائمة',
+    skip: 'انتقل إلى المحتوى',
+    homeLabel: 'سرحان لصيانة السيارات — الرئيسية',
+    primary: 'الرئيسية',
+    open: 'مفتوح الآن',
+    closed: 'مغلق الآن',
+  },
+  common: {
+    jod: 'د.أ',
+    km: 'كم',
+    min: 'دقيقة',
+    hr: 'ساعة',
+    from: 'من',
+    na: 'غير متاح',
+    bay: 'الرافعة',
+    plate: 'اللوحة',
+    inclVat: 'شامل ضريبة المبيعات 16%',
+    today: 'اليوم',
+    call: 'اتصل بالكراج',
+    whatsapp: 'راسلنا',
+    book: 'احجز صيانة',
+    track: 'تتبّع تصليح',
+  },
+  classes: {
+    label: 'فئة سيارتك',
+    small: 'صغيرة',
+    mid: 'متوسطة',
+    large: 'كبيرة / دفع رباعي',
+    hybrid: 'هايبرد',
+    hint: {
+      small: 'حتى 1.6 لتر',
+      mid: '1.6 – 2.5 لتر',
+      large: 'أكثر من 2.5 لتر / SUV',
+      hybrid: 'أي سيارة هايبرد',
+    },
+  },
+  steps: {
+    in: 'تم الاستلام',
+    diag: 'الفحص',
+    approval: 'بانتظار موافقتك',
+    repair: 'قيد التصليح',
+    qc: 'فحص الجودة',
+    ready: 'جاهزة',
+  },
+  stepsShort: {
+    in: 'استلام',
+    diag: 'فحص',
+    approval: 'موافقة',
+    repair: 'تصليح',
+    qc: 'جودة',
+    ready: 'جاهزة',
+  },
+  services: {
+    s5k: {
+      name: 'صيانة صغرى — 5,000 كم',
+      short: 'زيت وفلتر',
+      desc: 'الزيارة السريعة: زيت جديد وفلتر جديد وفحوصات تكشف المشاكل الصغيرة بدري.',
+      inc: ['زيت محرك بالدرجة المناسبة لسيارتك', 'فلتر زيت', 'تعبئة السوائل', 'فحص أمان من 15 نقطة'],
+    },
+    s10k: {
+      name: 'صيانة عادية — 10,000 كم',
+      short: 'زيت وفلاتر و30 فحصاً',
+      desc: 'كل ما في الصيانة الصغرى، مع فلتر الهواء ونظرة حقيقية من تحت السيارة.',
+      inc: ['كل ما في صيانة 5,000 كم', 'فلتر هواء', 'تدوير الكاوتشوك', 'تقرير فحص من 30 نقطة'],
+    },
+    s20k: {
+      name: 'صيانة كبرى — 20,000 كم',
+      short: 'فلاتر وسوائل وفحص بواجي',
+      desc: 'صيانة أعمق: فلتر المكيف، تغيير زيت البريك، وفحص البواجي مع تقرير مكتوب.',
+      inc: ['كل ما في صيانة 10,000 كم', 'فلتر المكيف', 'تغيير زيت البريك', 'فحص البواجي', 'فحص تحميل البطارية'],
+    },
+    s40k: {
+      name: 'صيانة شاملة — 40,000 كم',
+      short: 'بواجي وماء رديتر وزيت جير',
+      desc: 'المحطة الكبيرة: بواجي جديدة، ماء رديتر، وزيت جير — الصيانة التي تتجاهلها كراجات كثيرة.',
+      inc: ['كل ما في صيانة 20,000 كم', 'بواجي جديدة', 'تبديل ماء الرديتر', 'زيت جير أوتوماتيك', 'تنظيف بوابة الهواء'],
+    },
+    brakes: {
+      name: 'فحمات بريك أمامية',
+      short: 'فحمات + فحص الديسكات',
+      desc: 'فحمات بجودة الوكالة، قياس سماكة الديسكات، وتجربة النظام كاملاً على الطريق.',
+      inc: ['فحمات أمامية بجودة الوكالة', 'قياس سماكة الديسكات', 'تنظيف وتشحيم الكليبرات', 'تجربة على الطريق'],
+    },
+    ac: {
+      name: 'تعبئة غاز المكيف وفحص التسريب',
+      short: 'هواء بارد قبل الصيف',
+      desc: 'نسحب الفراغ، نكشف التسريب بصبغة UV، ونعبّئ الغاز بالوزن الدقيق حسب المصنع.',
+      inc: ['تفريغ وفحص تسريب', 'فحص بصبغة UV', 'غاز بوزن المصنع', 'تقرير حرارة الفتحات'],
+    },
+    align: {
+      name: 'ميزان أذرعة وترصيص',
+      short: 'سيارة مستقيمة وناعمة',
+      desc: 'ميزان بالليزر وترصيص للعجلات الأربع، مع ورقة قبل وبعد.',
+      inc: ['ميزان ليزر للعجلات الأربع', 'ترصيص العجلات', 'ضبط ضغط الهواء', 'ورقة قبل وبعد'],
+    },
+    diag: {
+      name: 'فحص كمبيوتر',
+      short: 'ضوّت لمبة؟ ابدأ هنا',
+      desc: 'فحص كامل لكل وحدات السيارة يقرأه فني — وليس مجرد كود على الشاشة.',
+      inc: ['فحص كل الوحدات', 'مراجعة القراءات الحيّة', 'تقرير بلغة واضحة', 'مجاني إذا صلّحنا العطل'],
+    },
+    hybrid: {
+      name: 'فحص بطارية الهايبرد',
+      short: 'كل خلية مقاسة',
+      desc: 'نقرأ كل بلوك في البطارية، ننظّف مروحة التبريد، نفحص ماء تبريد الإنفرتر، ونعطيك نسبة صحة البطارية.',
+      inc: ['فحص فولتية بلوك ببلوك', 'تنظيف مروحة تبريد البطارية', 'فحص ماء تبريد الإنفرتر', 'تقرير نسبة الصحة'],
+    },
+  },
+  cats: {
+    periodic: 'الصيانة الدورية',
+    repair: 'التصليحات',
+    check: 'الفحوصات',
+  },
+  items: {
+    svc20: { name: 'صيانة كبرى 20,000 كم (هايبرد)', why: '' },
+    svc40: { name: 'صيانة شاملة 40,000 كم (متوسطة)', why: '' },
+    hvcheck: { name: 'فحص بطارية الهايبرد', why: '' },
+    acGas: { name: 'تعبئة غاز المكيف وفحص التسريب', why: '' },
+    diag: { name: 'فحص كمبيوتر', why: '' },
+    align: { name: 'ميزان أذرعة وترصيص', why: '' },
+    rearPads: {
+      name: 'فحمات بريك خلفية',
+      why: 'سماكتها 2 ملم على الجهة اليسرى. تحت 3 ملم ننصح بقوة بتبديلها — مسافة التوقف تصير أطول.',
+    },
+    frontPads: {
+      name: 'فحمات بريك أمامية',
+      why: 'وصلت 3 ملم مع صوت صفير على السرعات المنخفضة. تم تبديلها بفحمات بجودة الوكالة.',
+    },
+    inverter: {
+      name: 'تبديل ماء تبريد الإنفرتر',
+      why: 'الماء لونه بني وتحت خط الحد الأدنى. الماء القديم يخلّي الإنفرتر يسخن في أزمة الصيف.',
+    },
+    cabin: {
+      name: 'فلتر المكيف',
+      why: 'مسدود بالغبار — الهواء ضعيف وفي ريحة رطوبة من الفتحات.',
+    },
+    wipers: {
+      name: 'مسّاحات أمامية',
+      why: 'المطاط مشقّق وبيخربش الزجاج. مش مستعجلة لحد ما يبلّش الشتا.',
+    },
+    acClutch: {
+      name: 'كلتش كمبروسر المكيف',
+      why: 'فتحة الكلتش أوسع من اللازم، فالكمبروسر يفصل وقت الوقوف. لهيك الهوا بيسخن على الإشارات.',
+    },
+  },
+  urgency: {
+    safety: 'أمان',
+    soon: 'يُنصح بها',
+    later: 'ممكن تستنى',
+  },
+  photos: {
+    pads: 'مقياس سماكة الفحمات — باقي 2 ملم',
+    coolant: 'خزان ماء تبريد الإنفرتر تحت الحد الأدنى',
+    wiper: 'مطاط المسّاحة مشقّق، صورة قريبة',
+    filter: 'فلتر المكيف القديم بجانب الجديد',
+    engine: 'غرفة المحرك بعد الصيانة',
+    battery: 'قراءات بلوكات بطارية الهايبرد',
+    ac: 'ساعات ضغط المكيف وقت الوقوف',
+    tyre: 'عمق النقشة: 6.5 ملم، اهتراء متساوٍ',
+    done: 'مغسولة وجاهزة في موقف الاستلام',
+  },
+  mechs: {
+    khaled: { name: 'خالد سرحان', role: 'المؤسس · فني رئيسي', years: '24 سنة' },
+    rami: { name: 'رامي عودة', role: 'رئيس قسم الهايبرد', years: '11 سنة' },
+    ahmad: { name: 'أحمد النسور', role: 'المكيفات والكهرباء', years: '9 سنوات' },
+    lina: { name: 'لينا الزعبي', role: 'مستشارة الخدمة', years: '6 سنوات' },
+  },
+  home: {
+    kicker: 'كراج مستقل · المنطقة الصناعية في ماركا، عمّان',
+    title: ['سيارتك،', 'مباشرةً', 'من الكراج.'],
+    sub: 'صيانة وتصليح لكل الأنواع — ومتخصصون حقيقيون بالهايبرد. تابع كل خطوة في تصليح سيارتك من موبايلك، وافق على أي شغل إضافي بنداً بنداً، وادفع السعر المكتوب على القائمة بالضبط.',
+    ctaPrimary: 'احجز صيانة',
+    ctaSecondary: 'تتبّع تصليح',
+    trustA: 'أسعار ثابتة',
+    trustB: 'كفالة 6 أشهر',
+    trustC: 'معتمدون للهايبرد',
+    dashLabel: 'بطاقة تصليح مباشرة للطلب SA-4821',
+    dashTitle: 'بطاقة الطلب المباشرة',
+    dashCar: 'تويوتا بريوس 2016',
+    dashStatus: 'بانتظار موافقتك على 4 بنود',
+    dashOpen: 'افتح المتتبّع التجريبي',
+    gaugeLabel: 'التقدّم',
+    stats: [
+      { n: 11400, u: '+', l: 'سيارة خدمناها منذ 2009' },
+      { n: 6, u: '', l: 'رافعات، منها قسم هايبرد للجهد العالي' },
+      { n: 0, u: ' د.أ', l: 'على أي شغل ما وافقت عليه' },
+      { n: 4.9, u: '/5', l: 'متوسط تقييم من أكثر من 1,300 مراجعة على Google' },
+    ],
+    problemKicker: 'ليش غيّرنا طريقة شغلنا',
+    problemTitle: 'خلص زمن «جهزت السيارة؟» على التلفون.',
+    problemBody: 'كنا ندير الكراج على لوح أبيض وتلفون ما بيوقف رنّ. الزبون يستنى على الخط ليعرف أخبار سيارته، يوافق على شغل إضافي بمكالمة مقطّعة، وبعدين تطلعله فاتورة كأنها تخمين. فغيّرنا كل شيء.',
+    pillars: [
+      { icon: 'gauge', t: 'متتبّع تصليح مباشر', b: 'رقم الطلب يعرض كل خطوة — من الاستلام لحد ما تجهز — مع ملاحظات وصور من الميكانيكي.' },
+      { icon: 'check', t: 'وافق على كل دينار', b: 'لقينا إشي زيادة؟ بتشوف الصورة والسبب والسعر، وبتوافق أو ترفض كل بند لحاله.' },
+      { icon: 'doc', t: 'الأسعار على القائمة', b: 'أسعار ثابتة حسب فئة السيارة وشاملة الضريبة. السعر اللي بتحجز فيه هو اللي بتدفعه.' },
+    ],
+    boardKicker: 'اللوح الأبيض تقاعد',
+    boardTitle: 'اليوم في الكراج',
+    boardNote: 'رقم اللوحة الكامل يظهر لصاحب السيارة فقط. يتحدّث كلما سجّل الميكانيكي خطوة.',
+    boardCols: { bay: 'الرافعة', car: 'السيارة', plate: 'اللوحة', status: 'الحالة', eta: 'جاهزة الساعة' },
+    servicesKicker: 'الخدمات الأكثر طلباً',
+    servicesTitle: 'أسعار واضحة قبل ما تسلّم المفتاح.',
+    servicesLink: 'شوف قائمة الأسعار كاملة',
+    hybridKicker: 'متخصصون بالهايبرد',
+    hybridTitle: 'نص عمّان بتسوق هايبرد. واحنا فعلاً بنعرف نصلّحها.',
+    hybridBody: 'قسم الهايبرد عندنا فيه عدّة معزولة، وإجراءات عزل للجهد العالي، وفنيون مدرّبون للمستوى الثالث. بنفحص بلوكات البطارية واحد واحد — فبتبدّل بلوك، مش البطارية كلها.',
+    hybridList: ['فحص بلوكات البطارية وموازنتها', 'تبديل ماء تبريد الإنفرتر', 'نظام البريك والشحن التجديدي', 'تشخيص لمبات الهايبرد بنفس اليوم'],
+    hybridCta: 'احجز فحص هايبرد — 25 د.أ',
+    howKicker: 'كيف بنشتغل',
+    howTitle: 'أربع خطوات. بلا مفاجآت.',
+    how: [
+      { t: 'احجز أونلاين', b: 'اختار سيارتك والخدمة. السعر ثابت قبل ما توصل.' },
+      { t: 'جيبها أو منوخذها', b: 'جيبها على ماركا، أو منستلمها من باب بيتك بـ 7 د.أ.' },
+      { t: 'تابعها مباشرة', b: 'رقم الطلب بيفتح متتبّع مباشر فيه ملاحظات وصور.' },
+      { t: 'وافق، وبعدين ادفع', b: 'قول نعم أو لا لأي بند إضافي. ادفع بالبطاقة أو كليك أو كاش.' },
+    ],
+    reviewsKicker: 'شو بيحكوا السوّاقين',
+    reviews: [
+      { q: 'بعتولي صورة الفحمات مع السعر، وافقت وأنا بالمكتب واستلمت السيارة الساعة خمسة. أول كراج بثق فيه من سنين.', n: 'سامر ك.', c: 'هيونداي توسان' },
+      { q: 'محل ثاني سعّرلي بطارية هايبرد جديدة بـ 1,800 دينار. رامي بدّل بلوكين بجزء بسيط من المبلغ، ولليوم شغالة تمام.', n: 'هالة م.', c: 'تويوتا بريوس' },
+      { q: 'حجزت صيانة الـ 40,000 أونلاين، دفعت نفس المبلغ اللي على الموقع بالضبط، وكمان طبعولي الميزان قبل وبعد.', n: 'عمر أ.', c: 'كيا سبورتاج' },
+    ],
+    ctaTitle: 'سيارتك صار وقت صيانتها؟',
+    ctaBody: 'احجز بدقيقتين. سعر ثابت، تتبّع مباشر، وكفالة 6 أشهر على كل شغلة.',
+    ctaButton: 'احجز صيانة',
+  },
+  servicesPage: {
+    kicker: 'قائمة الأسعار',
+    title: 'أسعار ثابتة. حسب فئة السيارة. شاملة الضريبة.',
+    intro: 'اختار فئة سيارتك وكل الأسعار بالصفحة بتتحدّث. الأجرة والقطع الأساسية وضريبة المبيعات 16% كلها محسوبة. وإذا لقينا إشي زيادة، ما بنعمل إشي قبل موافقتك.',
+    classTitle: 'اعرض الأسعار لـ',
+    duration: 'المدة في الكراج',
+    includes: 'شو بتشمل',
+    book: 'احجزها',
+    hybridOnly: 'لسيارات الهايبرد فقط',
+    odoKicker: 'مخطّط الصيانة',
+    odoTitle: 'أي صيانة عليك هلّق؟',
+    odoIntro: 'حرّك المؤشر لقراءة العدّاد الحالية وبنحكيلك شو المستحق.',
+    odoLabel: 'قراءة العدّاد الحالية',
+    odoNext: 'الصيانة الجاية عند',
+    odoIs: 'وهي',
+    odoBook: 'احجزها',
+    extrasTitle: 'كمان مفيد تعرف',
+    extras: [
+      { t: 'فحص 15 نقطة مجاناً', b: 'مع أي حجز — الكاوتشوك والأضواء والمسّاحات والسوائل والبطارية.' },
+      { t: 'قطعك أو قطعنا', b: 'جيب قطعك معك ومنحسب الأجرة بس. بلا أي إحراج.' },
+      { t: 'القطع القديمة إلك', b: 'كل قطعة بنبدّلها منحطها بكيس بصندوق السيارة لتشوفها.' },
+      { t: 'استلام وتوصيل', b: '7 د.أ لأي مكان بعمّان — ومجاناً للشغل فوق 100 د.أ.' },
+    ],
+    note: 'أسعار السيارات الأوروبية والفاخرة بتنعطى بعد فحص مجاني.',
+  },
+  book: {
+    kicker: 'احجز صيانة',
+    title: 'دقيقتين. سعر ثابت. بلا مكالمات.',
+    intro: 'خبّرنا عن سيارتك، اختار الخدمة ووقت التسليم. منأكّد برسالة SMS خلال 15 دقيقة بأوقات الدوام.',
+    stepCar: 'سيارتك',
+    stepService: 'الخدمة',
+    stepWhen: 'موعد التسليم',
+    stepPickup: 'الاستلام والتوصيل',
+    stepYou: 'بياناتك',
+    make: 'الشركة',
+    model: 'الموديل',
+    year: 'سنة الصنع',
+    choose: 'اختار…',
+    chooseMakeFirst: 'اختار الشركة أولاً',
+    classIs: 'فئة السعر',
+    classNone: 'اختار سيارتك لتظهر الأسعار',
+    servicesHint: 'اختار خدمة أو أكثر. الأسعار حسب فئة سيارتك.',
+    date: 'تاريخ التسليم',
+    dateHint: 'من السبت للخميس. الجمعة مسكّرين.',
+    time: 'ساعة التسليم',
+    pickupLabel: 'كيف بتوصلنا السيارة؟',
+    pickupSelf: 'بجيبها بنفسي',
+    pickupSelfD: 'المنطقة الصناعية بماركا · مجاناً',
+    pickupUs: 'استلام وتوصيل',
+    pickupUsD: '7 د.أ · مجاناً فوق 100 د.أ',
+    area: 'منطقة الاستلام',
+    areas: ['ماركا', 'طبربور', 'أبو نصير', 'خلدا', 'صويلح', 'جبل عمّان', 'عبدون', 'تلاع العلي', 'الشميساني', 'دابوق'],
+    address: 'الشارع والبناية',
+    addressPh: 'مثال: شارع وصفي التل، بناية 18',
+    name: 'الاسم الكامل',
+    namePh: 'مثال: عمر حداد',
+    phone: 'رقم الموبايل',
+    phonePh: '\u2066079\u00a0123\u00a04567\u2069',
+    km: 'قراءة العدّاد (اختياري)',
+    kmPh: 'مثال: 64,500',
+    notes: 'في إشي لازم نعرفه؟ (اختياري)',
+    notesPh: 'مثال: في صوت من قدّام يسار وقت البريك',
+    notesShort: 'ملاحظات',
+    summary: 'حجزك',
+    sumCar: 'السيارة',
+    sumServices: 'الخدمات',
+    sumWhen: 'التسليم',
+    sumPickup: 'الاستلام',
+    sumNone: '—',
+    subtotal: 'الخدمات',
+    delivery: 'الاستلام والتوصيل',
+    free: 'مجاناً',
+    total: 'المجموع المطلوب',
+    totalNote: 'سعر ثابت شامل الضريبة. الدفع بعد ما يخلص الشغل.',
+    submit: 'أكّد الحجز',
+    errors: {
+      make: 'اختار شركة سيارتك.',
+      model: 'اختار الموديل.',
+      year: 'اختار سنة الصنع.',
+      services: 'اختار خدمة وحدة على الأقل.',
+      date: 'اختار تاريخ التسليم (من السبت للخميس).',
+      friday: 'الجمعة مسكّرين — اختار يوم ثاني لو سمحت.',
+      past: 'هذا التاريخ صار ماضي.',
+      time: 'اختار ساعة التسليم.',
+      area: 'اختار منطقة الاستلام.',
+      address: 'اكتب الشارع والبناية ليلاقيك السائق.',
+      name: 'اكتب اسمك لو سمحت (حرفين على الأقل).',
+      phone: 'أدخل رقم موبايل أردني، مثل \u2066079\u00a0123\u00a04567\u2069.',
+      summary: 'لو سمحت صحّح الحقول المحددة.',
+    },
+    noticeTitle: 'وصلنا حجزك',
+    noticeBody: 'بالموقع الحقيقي كان رح ينحجزلك دور على الرافعة، وتوصلك رسالة فيها رقم الطلب ورابط المتتبّع المباشر. هذا نموذج تجريبي، فما انبعت إشي.',
+    previewHead: 'سرحان لصيانة السيارات — حجز',
+    previewCode: 'رقم الطلب',
+    previewTrack: 'تابع مباشرة على sarhanauto.jo/track',
+    sending: 'عم نبعت حجزك…',
+    saved: 'تم حفظ الحجز على هذا الجهاز. رقم الطلب {code}. تابعه بآخر 3 أرقام من موبايلك.',
+  },
+  track: {
+    kicker: 'متتبّع التصليح المباشر',
+    title: 'وين وصلت سيارتي؟',
+    intro: 'أدخل رقم الطلب من رسالة SMS وآخر 3 أرقام من رقم موبايلك.',
+    code: 'رقم الطلب',
+    codePh: 'SA-0000',
+    phone3: 'آخر 3 أرقام من موبايلك',
+    phone3Ph: '000',
+    submit: 'اعرض سيارتي',
+    demoLabel: 'جرّب طلباً تجريبياً',
+    demoHint: 'اضغط على واحد — بيعبّي الحقلين.',
+    demoStatus: {
+      'SA-4821': 'بحاجة موافقة',
+      'SA-3307': 'قيد التصليح',
+      'SA-5190': 'جاهزة',
+    },
+    searching: 'عم ندوّر على {code}…',
+    found: 'يُعرض الطلب {code}: {car}، الحالة: {status}.',
+    notFound: 'ما لقينا الطلب {code}. تأكد من الرقم بالرسالة.',
+    badCode: 'رقم الطلب بيكون مثل SA-4821.',
+    badPhone: 'أدخل آخر 3 أرقام من الموبايل المسجّل بالحجز.',
+    mismatch: 'هالأرقام ما بتطابق رقم الموبايل المسجّل على هذا الطلب.',
+    switchJob: 'ابحث عن سيارة ثانية',
+    status: 'الحالة',
+    mechanic: 'الميكانيكي تبعك',
+    odo: 'العدّاد',
+    eta: 'متوقع تجهز',
+    checkedIn: 'وقت الاستلام',
+    progress: 'تقدّم التصليح',
+    timeline: 'مراحل التصليح',
+    pending: 'لاحقاً',
+    now: 'الآن',
+    notes: 'ملاحظات الميكانيكي',
+    photos: 'صور من الرافعة',
+    estimate: 'التسعيرة بالتفصيل',
+    item: 'البند',
+    price: 'السعر',
+    approvedExtra: 'إضافي موافق عليه',
+    total: 'المجموع',
+    vatNote: 'شامل ضريبة مبيعات 16%: {vat} د.أ',
+    extraTitle: 'لقينا شغل إضافي',
+    extraIntro: 'وإحنا شغالين على سيارتك لقينا البنود اللي تحت. ما بنعمل أي إشي إضافي بدون موافقتك — وافق أو ارفض كل بند.',
+    approve: 'موافق',
+    decline: 'لا، شكراً',
+    approved: 'تمت الموافقة',
+    declined: 'مرفوض',
+    lockedOn: 'تم القرار أونلاين الساعة {time}',
+    undecided: 'باقي {n} من {total} بنود بدها قرار',
+    allDecided: 'قرّرت بكل البنود — ابعتها للكراج.',
+    ifApproved: 'الإضافات الموافق عليها',
+    newTotal: 'المجموع الجديد',
+    send: 'ابعت قراراتي',
+    sentTitle: 'انبعتت قراراتك للكراج',
+    sentBody: 'بالموقع الحقيقي كانت قراراتك رح توصل لرامي فوراً على تابلت الرافعة ويبلّش بالشغل الموافق عليه. بهالنموذج التجريبي انحفظت بمتصفحك.',
+    sentNote: 'شكراً — وصلت الموافقات. بلّشنا بالبنود الموافق عليها.',
+    sentPill: 'انبعتت القرارات',
+    reset: 'أعد ضبط الطلب التجريبي',
+    resetDone: 'تمت إعادة ضبط الطلب التجريبي.',
+    saved: 'محفوظ على هذا الجهاز',
+    readyTitle: 'سيارتك جاهزة للاستلام',
+    readyBody: 'استلمها من موقف الاستلام لحد الساعة 18:00 اليوم. القطع القديمة بكيس بالصندوق.',
+    payTitle: 'ادفع فاتورتك',
+    payCounter: 'على الكاونتر',
+    payCounterD: 'كاش أو بطاقة وقت الاستلام',
+    payCliq: 'تحويل كليك',
+    payCliqD: 'الاسم المستعار: SARHANAUTO',
+    payCard: 'ادفع أونلاين بالبطاقة',
+    payCardD: 'فيزا / ماستركارد، رابط آمن',
+    payBtn: 'ادفع {total} د.أ',
+    payTitleDone: 'الدفع متوقف',
+    payBody: 'المتتبّع الحقيقي كان رح يفتح صفحة دفع آمنة أو يعرض تعليمات كليك. هذا نموذج تجريبي، فما انخصم أي مبلغ.',
+    invoice: 'نزّل الفاتورة (PDF)',
+    invoiceTitle: 'معاينة الفاتورة',
+    invoiceBody: 'بالموقع الحقيقي بتنزل فاتورة ضريبية فيها رقم الطلب وشروط الكفالة.',
+    deliver: 'وصّلوها لعندي (+7 د.أ)',
+    deliverTitle: 'تم طلب التوصيل',
+    deliverBody: 'بالموقع الحقيقي كان رح يتعيّن سائق وتوصلك رسالة باسمه ورقم لوحته.',
+    callTitle: 'اتصال بالرافعة',
+    callBody: 'بالموقع الحقيقي هذا الزر بيتصل بالميكانيكي تبعك مباشرة على خط الكراج: ‎\u2066+962\u00a06\u00a0489\u00a00217\u2069.',
+    msgTitle: 'راسل مكتب الخدمة',
+    msgBody: 'بالموقع الحقيقي بيفتح محادثة واتساب مع لينا بمكتب الخدمة على الرقم ‎\u2066+962\u00a079\u00a0640\u00a02217\u2069.',
+    warrantyLine: 'مشمولة بكفالتنا 6 أشهر / 10,000 كم.',
+    repairLive: 'شغالين عليها هلّق',
+    readyBy: 'جاهزة الساعة {eta}',
+    lastJob: 'افتح {code} مرة ثانية',
+    mineTitle: 'حجوزاتك على هذا الجهاز',
+    mineHint: 'محفوظة بهذا المتصفح. اضغط على وحدة لتعبئة رقمها.',
+    mineNone: 'ما في حجوزات محفوظة على هذا الجهاز لهلّق.',
+    mineFill: 'تمت تعبئة رقم الطلب. هلّق اكتب آخر 3 أرقام من موبايلك.',
+    mineHeading: 'حجزك {code}',
+    mineStatus: 'تقدّم مباشر. هذا النموذج التجريبي بينتقل مرحلة كل دقيقتين.',
+    mineUpdated: 'آخر تحديث {time} (توقيت عمّان)',
+    mineDone: 'جاهزة للاستلام',
+    mineCar: 'السيارة',
+    minePlanned: 'التسليم',
+    mineTotal: 'المجموع',
+    mineBack: 'رجوع للبحث',
+    mineFound: 'لقينا {code}. الحالة: {status}.',
+  },
+  notFound: {
+    kicker: 'خطأ 404',
+    title: 'ما لقينا هالصفحة.',
+    body: 'يمكن الرابط قديم أو مكتوب غلط. ارجع للصفحة الرئيسية، أو احجز صيانة أو تابع سيارتك مباشرة.',
+    home: 'للصفحة الرئيسية',
+    book: 'احجز صيانة',
+    track: 'تابع سيارتي',
+  },
+  jobs: {
+    'SA-4821': {
+      eta: '16:00',
+      status: 'بانتظار قرارك بالبنود الإضافية',
+      notes: [
+        { t: '08:12', x: 'استلمتها لينا. العدّاد 118,400 كم، نص تنك، وفي خدش صغير على الصدام الخلفي.' },
+        { t: '09:05', x: 'فحصنا بطارية الهايبرد بلوك ببلوك: الـ 14 بلوك ضمن 0.2 فولت. نسبة الصحة 86 من 100 — ممتازة لعمرها.' },
+        { t: '10:10', x: 'خلصت صيانة الـ 20,000: تغيّر الزيت والفلاتر وزيت البريك.' },
+        { t: '10:40', x: 'لقيت 4 بنود إضافية على الرافعة — الصور والأسعار تحت. الفحمات الخلفية هي اللي ما بنصح تتركها.' },
+      ],
+    },
+    'SA-3307': {
+      eta: '15:00',
+      status: 'عم نركّب كلتش كمبروسر المكيف',
+      notes: [
+        { t: '07:58', x: 'تم الاستلام. الشكوى: المكيف بيطلع هوا سخن وقت الوقوف على الإشارات.' },
+        { t: '08:40', x: 'ما في تسريب تحت الـ UV. الضغط تمام وقت المشي وبينزل وقت الوقوف — فتحة الكلتش 0.9 ملم والمواصفة 0.5 ملم.' },
+        { t: '09:30', x: 'الزبون وافق على الكلتش أونلاين وأجّل فلتر المكيف. طلبنا القطعة من ماركا، بتوصل الساعة 11.' },
+        { t: '11:15', x: 'وصلت القطعة. عم نركّب الكلتش، وبعدها تعبئة غاز وتجربة تشغيل 20 دقيقة.' },
+      ],
+    },
+    'SA-5190': {
+      eta: '14:25',
+      status: 'جاهزة للاستلام',
+      notes: [
+        { t: '08:05', x: 'تم الاستلام لصيانة 40,000 كم وميزان. السيارة بتسحب شوي يمين.' },
+        { t: '09:20', x: 'الفحمات الأمامية 3 ملم ومعها صفير — بعتنا صورة، وتمت الموافقة أونلاين الساعة 09:42.' },
+        { t: '13:10', x: 'خلص كل الشغل. انضبط الميزان (كان 0.6° للخارج قدّام يمين)، والورقة بالتابلوه.' },
+        { t: '14:25', x: 'خالد عمل فحص الجودة وجرّبها 8 كم. انغسلت وصفّت بموقف الاستلام.' },
+      ],
+    },
+  },
+  about: {
+    kicker: 'عن سرحان',
+    title: 'كراج عائلي قرّر يفرجيك شغله.',
+    story: [
+      'فتح خالد سرحان كراج برافعتين بماركا سنة 2009، معه صندوق عدّة من أبوه وسمعة بنَاها خلال خمستعش سنة عند وكالة. الخبر انتشر عالطريقة القديمة: عن طريق سوّاقين التكاسي، أصعب زباين بعمّان.',
+      'لما الهايبرد سيطرت على شوارع الأردن، استثمرنا بدري — عدّة معزولة، قسم للجهد العالي، وتدريب حقيقي — لأنه ما حدا حوالينا كان بدّه يقرّب عليها.',
+      'سنة 2025 رمينا اللوح الأبيض. كل طلب صار إله متتبّع مباشر، وكل بند إضافي بدّه موافقتك، وكل سعر مكتوب قبل ما توصل. تلفوننا صار يرنّ أقل، وزباينّا صاروا يرجعوا أكثر.',
+    ],
+    whyKicker: 'ليش السوّاقين بيختارونا',
+    why: [
+      { icon: 'doc', t: 'أسعار ثابتة ومعلنة', b: 'سعر القائمة هو سعر الفاتورة. شامل الضريبة، وبلا «رسوم كراج».' },
+      { icon: 'camera', t: 'صور لكل إشي', b: 'بتشوف اللي منشوفه — القطع المهترئة والقراءات والشغل بعد ما يخلص.' },
+      { icon: 'battery', t: 'خبرة هايبرد حقيقية', b: 'تصليح البطارية على مستوى البلوك بدل تبديلها بـ 1,800 دينار.' },
+      { icon: 'shield', t: 'كفالة مكتوبة', b: '6 أشهر أو 10,000 كم على كل الأجور والقطع اللي منوفّرها.' },
+    ],
+    warrantyKicker: 'الكفالة',
+    warrantyTitle: '6 أشهر أو 10,000 كم. على كل شغلة.',
+    warrantyBody: 'إذا خرب إشي صلّحناه خلال ستة أشهر أو 10,000 كم — أيهما أسبق — منصلّحه مرة ثانية ببلاش، قطع وأجرة. بس جيب رقم الطلب.',
+    warrantyList: ['كل الأجور، بكل خدمة', 'القطع اللي منوفّرها: كفالة المصنع فوقها', 'تصليح بلوكات بطارية الهايبرد: 12 شهر', 'بتنتقل للمالك الجديد إذا بعت السيارة'],
+    certKicker: 'الشهادات',
+    certs: [
+      { t: 'الجهد العالي — المستوى 3', b: 'تدريب العمل الآمن على الهايبرد والكهربا' },
+      { t: 'رخصة غازات التبريد', b: 'التعامل مع R134a وR1234yf' },
+      { t: 'أجهزة فحص معايَرة', b: 'أجهزة تشخيص بمستوى الوكالة، تُفحص سنوياً' },
+      { t: 'كراج نظيف', b: 'الزيوت والبطاريات المستعملة بتنجمع لإعادة التدوير' },
+    ],
+    teamKicker: 'الفريق',
+    teamTitle: 'الناس اللي ماسكين العدّة.',
+    faqTitle: 'أسئلة بتوصلنا كل أسبوع',
+    faq: [
+      { q: 'بتشتغلوا على كل الأنواع؟', a: 'آه — السيارات اليابانية والكورية والأمريكية شغلنا اليومي. السيارات الأوروبية والفاخرة إلها فحص مجاني وتسعيرة مكتوبة أول.' },
+      { q: 'إذا عملت صيانة عندكم بتروح كفالة الوكالة؟', a: 'لا. منستعمل قطع وزيوت بمواصفات المصنع ومنختم دفتر الصيانة، فالكفالة بتضل سارية.' },
+      { q: 'شو بصير إذا ما وافقت على بند إضافي؟', a: 'ما منعمله. بتدفع بس الخدمة المحجوزة وأي إشي وافقت عليه، ومنسجّله بملفك لترجع إله وقت ما بدك.' },
+      { q: 'قديش بتاخذ الصيانة؟', a: 'صيانة 5,000 كم حوالي 45 دقيقة. صيانة 40,000 كم كم ساعة — سلّمها الصبح واستلمها بعد الغدا.' },
+      { q: 'لازم موعد؟', a: 'أهلا وسهلا بدون موعد، بس السيارات المحجوزة إلها الأولوية. والحجز أونلاين بيثبّتلك سعر القائمة.' },
+    ],
+    visitKicker: 'زورونا بالكراج',
+    visitTitle: 'تلاقونا بماركا',
+    directions: 'من شارع المطار خذ مخرج ماركا، ثاني يمين بعد محطة توتال، ودوّر على الأبواب الحمرا.',
+    mapLabel: 'خريطة توضيحية: سرحان لصيانة السيارات في المنطقة الصناعية بماركا، قرب شارع المطار ومطار عمّان المدني',
+    mapPins: { garage: 'سرحان للصيانة', airport: 'المطار المدني', road: 'شارع المطار', sahab: 'إلى سحاب', downtown: 'إلى وسط البلد' },
+    getDirections: 'اعرض الاتجاهات',
+    directionsTitle: 'الاتجاهات',
+    directionsBody: 'بالموقع الحقيقي بيفتح Google Maps وعليه موقع الكراج.',
+  },
+  footer: {
+    tagline: 'صيانة سيارات بأمانة، خطوة بخطوة.',
+    hoursTitle: 'ساعات الدوام',
+    hours: [
+      { d: 'السبت – الأربعاء', t: '08:00 – 18:00' },
+      { d: 'الخميس', t: '08:00 – 16:00' },
+      { d: 'الجمعة', t: 'مغلق' },
+    ],
+    visitTitle: 'الكراج',
+    address: ['شارع الصناعة 14، ماركا', 'عمّان، الأردن'],
+    phone: '\u2066+962\u00a06\u00a0489\u00a00217\u2069',
+    mobile: '\u2066+962\u00a079\u00a0640\u00a02217\u2069',
+    navTitle: 'تصفّح',
+    rights: '© 2026 سرحان لصيانة السيارات. نشاط تجاري خيالي — نموذج تصوّري.',
+    top: 'العودة للأعلى',
+  },
+};
+
+export const content = { en, ar };

@@ -1,0 +1,3209 @@
+---
+import {
+  content,
+  classes,
+  steps,
+  services,
+  makes,
+  years,
+  slots,
+  jobs,
+  board,
+  modelOf,
+  nextService,
+  VAT,
+  type CarClass,
+  type IconName,
+  type Job,
+  type ServiceCat,
+} from './content';
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+import CarArt from './CarArt.astro';
+import Plate from './Plate.astro';
+import Photo from './Photo.astro';
+import DemoPhoto from '../Photo.astro';
+import { photosFor } from '../photo';
+import MapArt from './MapArt.astro';
+import Gauge from './Gauge.astro';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const t = content[lang];
+const isAr = lang === 'ar';
+const H = t.home;
+const S = t.servicesPage;
+const B = t.book;
+const TR = t.track;
+const A = t.about;
+const cur = t.common.jod;
+
+const fill = (s: string, vars: Record<string, string | number>) =>
+  s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+const money = (n: number) => (Number.isInteger(n) ? n.toLocaleString('en-US') : n.toFixed(2));
+const minPrice = (p: Record<CarClass, number | null>) =>
+  Math.min(...(Object.values(p).filter((v): v is number => v !== null)));
+const navHref = (id: string) => (id === 'home' ? '#/' : `#/${id}`);
+const mask = (plate: string) => plate.replace(/^(\d+-)(\d{2})\d+(\d{2})$/, (_, a: string, b: string, c: string) => `${a}${b}•${c}`);
+const carName = (j: Job) => {
+  const mk = makes.find((m) => m.id === j.make);
+  return `${mk?.name[lang] ?? ''} ${modelOf(j.make, j.model)?.name ?? ''} ${j.year}`;
+};
+const initials = (name: string) =>
+  name
+    .split(' ')
+    .map((w) => w.replace(/^ال/, '').charAt(0))
+    .slice(0, 2)
+    .join(isAr ? ' ' : '');
+const catOrder: ServiceCat[] = ['periodic', 'repair', 'check'];
+const homeServices = ['s10k', 's20k', 'brakes', 'ac', 'hybrid', 'diag'].map((id) => services.find((s) => s.id === id)!);
+const jobTotal = (j: Job, withExtras: 'locked' | 'none') =>
+  j.base.reduce((a, b) => a + b.price, 0) +
+  (withExtras === 'locked' ? j.extras.filter((e) => e.locked === 'approved').reduce((a, b) => a + b.price, 0) : 0);
+const vatOf = (total: number) => (total - total / (1 + VAT)).toFixed(2);
+const firstOdo = 64500;
+const firstNext = nextService(firstOdo);
+const pad6 = (n: number) => String(n).padStart(6, '0');
+const demoJob = jobs[0];
+const ph = photosFor('sarhan-auto');
+const carPh = (j: Job) => ph[`car-${j.model}`];
+---
+
+<div class="sa" data-sa data-lang={lang}>
+  <a class="sa-skip" href="#sa-main">{t.nav.skip}</a>
+
+  <!-- ============ HEADER ============ -->
+  <header class="sa-head" data-sa-head>
+    <div class="sa-strip">
+      <div class="sa-wrap sa-strip__in">
+        <p class="sa-strip__status"><span class="sa-dot" data-sa-open-dot aria-hidden="true"></span><span data-sa-open>{t.footer.hours[0].d} · <span dir="ltr">{t.footer.hours[0].t}</span></span></p>
+        <p class="sa-strip__addr"><Icon name="pin" size={14} />{t.footer.address[0]}</p>
+        <a class="sa-strip__tel" href="#" data-sa-call><Icon name="phone" size={14} /><span dir="ltr">{t.footer.phone}</span></a>
+      </div>
+    </div>
+    <div class="sa-wrap sa-head__in">
+      <a class="sa-logo" href="#/" aria-label={t.nav.homeLabel}>
+        <Logo lang={lang} size={42} />
+      </a>
+      <nav class="sa-nav" aria-label={t.nav.primary}>
+        <ul>
+          {t.nav.items.filter((i) => i.id !== 'track').map((i) => (
+            <li><a href={navHref(i.id)} data-sa-nav={i.id}>{i.label}</a></li>
+          ))}
+        </ul>
+      </nav>
+      <a class="sa-btn sa-btn--red sa-head__cta" href="#/track" data-sa-nav="track"><Icon name="gauge" size={18} />{t.nav.cta}</a>
+      <button class="sa-burger" type="button" aria-expanded="false" aria-controls="sa-menu" data-sa-burger>
+        <span class="sa-burger__l" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="sa-sr">{t.nav.menu}</span>
+      </button>
+    </div>
+    <div class="sa-menu" id="sa-menu" data-sa-menu hidden>
+      <nav aria-label={t.nav.primary}>
+        <ol>
+          {t.nav.items.map((i, n) => (
+            <li>
+              <a href={navHref(i.id)} data-sa-nav={i.id}>
+                <span class="sa-menu__n" aria-hidden="true" dir="ltr">0{n + 1}</span>
+                <span>{i.label}</span>
+                <Icon name="arrow" size={18} />
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <div class="sa-menu__foot">
+        <a class="sa-btn sa-btn--ghost sa-btn--block" href="#" data-sa-call><Icon name="phone" size={18} />{t.common.call}</a>
+        <p>{t.footer.hours[0].d} · <span dir="ltr">{t.footer.hours[0].t}</span></p>
+      </div>
+    </div>
+  </header>
+
+  <main id="sa-main" class="sa-main" tabindex="-1">
+    <!-- ============ HOME ============ -->
+    <section class="sa-view sa-home" data-view="home" aria-labelledby="sa-h-home">
+      <div class="sa-hero">
+        {ph.hero && (
+          <div class="sa-hero__bg" aria-hidden="true">
+            <DemoPhoto p={ph.hero} lang={lang} decorative width={1200} sizes="60vw" priority />
+          </div>
+        )}
+        <div class="sa-wrap sa-hero__in">
+          <div class="sa-hero__copy">
+            <p class="sa-kicker" data-rv>{H.kicker}</p>
+            <h1 class="sa-hero__title" id="sa-h-home" tabindex="-1">
+              {H.title.map((l, i) => (
+                <span class:list={['sa-hero__l', i === 1 && 'sa-hero__l--red']}><span data-hl>{l}</span></span>
+              ))}
+            </h1>
+            <p class="sa-hero__sub" data-rv>{H.sub}</p>
+            <div class="sa-hero__ctas" data-rv>
+              <a class="sa-btn sa-btn--red sa-btn--lg" href="#/book">{H.ctaPrimary}<Icon name="arrow" /></a>
+              <a class="sa-btn sa-btn--ink sa-btn--lg" href="#/track"><Icon name="search" />{H.ctaSecondary}</a>
+            </div>
+            <ul class="sa-trust" data-rv>
+              <li><Icon name="doc" size={18} />{H.trustA}</li>
+              <li><Icon name="shield" size={18} />{H.trustB}</li>
+              <li><Icon name="battery" size={18} />{H.trustC}</li>
+            </ul>
+          </div>
+
+          <aside class="sa-dash" aria-label={H.dashLabel} data-rv>
+            <div class="sa-dash__bar">
+              <span class="sa-dash__live"><span class="sa-dot sa-dot--live" aria-hidden="true"></span>{H.dashTitle}</span>
+              <span class="sa-code" dir="ltr">{demoJob.code}</span>
+            </div>
+            <div class="sa-dash__car">
+              {carPh(demoJob) ? (
+                <div class="sa-ph sa-ph--car">
+                  <DemoPhoto p={carPh(demoJob)} lang={lang} ar={16 / 10} width={720} sizes="(min-width: 900px) 360px, 100vw" />
+                </div>
+              ) : (
+                <CarArt body={demoJob.body} color={demoJob.color} lift />
+              )}
+            </div>
+            <div class="sa-dash__id">
+              <div>
+                <p class="sa-dash__name">{H.dashCar}</p>
+                <p class="sa-dash__meta"><span>{t.common.bay} <b dir="ltr">0{demoJob.bay}</b></span><span dir="ltr">{demoJob.odo.toLocaleString('en-US')} {t.common.km}</span></p>
+              </div>
+              <Plate num={demoJob.plate} label={`${t.common.plate}: ${demoJob.plate}`} />
+            </div>
+            <div class="sa-dash__gauge">
+              <Gauge value={demoJob.step / 5} readout={`${Math.round((demoJob.step / 5) * 100)}%`} class="sa-dash__g" />
+              <ol class="sa-ministeps" aria-label={TR.timeline}>
+                {steps.map((s, i) => (
+                  <li class:list={[i < demoJob.step && 'is-done', i === demoJob.step && 'is-now']}>
+                    <span class="sa-ministeps__dot" aria-hidden="true"></span>
+                    <span>{t.stepsShort[s]}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <p class="sa-dash__status"><span class="sa-pill" data-step="2">{t.steps.approval}</span>{H.dashStatus}</p>
+            <a class="sa-dash__open" href={`#/track?code=${demoJob.code}`}>{H.dashOpen}<Icon name="arrow" size={18} /></a>
+          </aside>
+        </div>
+      </div>
+
+      <div class="sa-odo-band">
+        <dl class="sa-wrap sa-stats">
+          {H.stats.map((s) => (
+            <div class="sa-stat" data-sr>
+              <dt>{s.l}</dt>
+              <dd dir="ltr"><span data-sa-count={s.n}>{s.n.toLocaleString('en-US')}</span><small>{s.u}</small></dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <section class="sa-wrap sa-sec sa-problem" aria-labelledby="sa-h-problem">
+        <div class="sa-problem__head" data-sr>
+          <p class="sa-kicker">{H.problemKicker}</p>
+          <h2 class="sa-h2" id="sa-h-problem">{H.problemTitle}</h2>
+          <p class="sa-lede">{H.problemBody}</p>
+        </div>
+        <ol class="sa-pillars">
+          {H.pillars.map((p, i) => (
+            <li class="sa-pillar" data-sr>
+              <span class="sa-pillar__n" dir="ltr">0{i + 1}</span>
+              <span class="sa-pillar__ico"><Icon name={p.icon as IconName} size={26} /></span>
+              <h3>{p.t}</h3>
+              <p>{p.b}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section class="sa-wrap sa-sec" aria-labelledby="sa-h-board">
+        <div class="sa-sechead" data-sr>
+          <div>
+            <p class="sa-kicker">{H.boardKicker}</p>
+            <h2 class="sa-h2" id="sa-h-board">{H.boardTitle}</h2>
+          </div>
+          <p class="sa-clock" aria-hidden="true"><Icon name="clock" size={18} /><span dir="ltr" data-sa-clock>--:--</span></p>
+        </div>
+        <div class="sa-board" data-sr>
+          <div class="sa-board__scroll" role="region" aria-labelledby="sa-h-board" tabindex="0">
+            <table class="sa-table sa-board__t">
+              <thead>
+                <tr>
+                  <th scope="col">{H.boardCols.bay}</th>
+                  <th scope="col">{H.boardCols.car}</th>
+                  <th scope="col">{H.boardCols.plate}</th>
+                  <th scope="col">{H.boardCols.status}</th>
+                  <th scope="col">{H.boardCols.eta}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {board.map((r) => (
+                  <tr>
+                    <td><span class="sa-bay" dir="ltr">{String(r.bay).padStart(2, '0')}</span></td>
+                    <td class="sa-board__car">{r.car}</td>
+                    <td><span class="sa-mono" dir="ltr">{mask(r.plate)}</span></td>
+                    <td>
+                      <span class="sa-pill" data-step={r.step}>{t.steps[steps[r.step]]}</span>
+                      <span class="sa-board__prog" aria-hidden="true">
+                        {steps.map((_, i) => <i class:list={[i <= r.step && 'is-on']}></i>)}
+                      </span>
+                    </td>
+                    <td><span class="sa-mono" dir="ltr">{r.eta}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p class="sa-board__note"><Icon name="shield" size={16} />{H.boardNote}</p>
+        </div>
+      </section>
+
+      <section class="sa-wrap sa-sec" aria-labelledby="sa-h-svc">
+        <div class="sa-sechead" data-sr>
+          <div>
+            <p class="sa-kicker">{H.servicesKicker}</p>
+            <h2 class="sa-h2" id="sa-h-svc">{H.servicesTitle}</h2>
+          </div>
+          <a class="sa-link" href="#/services">{H.servicesLink}<Icon name="arrow" size={18} /></a>
+        </div>
+        <ul class="sa-tiles">
+          {homeServices.map((s) => (
+            <li data-sr>
+              <a class="sa-tile" href={`#/book?s=${s.id}`}>
+                <span class="sa-tile__ico"><Icon name={s.icon} size={26} /></span>
+                <span class="sa-tile__name">{t.services[s.id].name}</span>
+                <span class="sa-tile__short">{t.services[s.id].short}</span>
+                <span class="sa-tile__price">
+                  <small>{t.common.from}</small>
+                  <b dir="ltr">{minPrice(s.price)}</b>
+                  <small>{cur}</small>
+                </span>
+                <span class="sa-tile__go" aria-hidden="true"><Icon name="arrow" size={18} /></span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section class="sa-hybrid" aria-labelledby="sa-h-hybrid">
+        <div class="sa-wrap sa-hybrid__in">
+          <div class="sa-hybrid__copy" data-sr>
+            <p class="sa-kicker sa-kicker--light">{H.hybridKicker}</p>
+            <h2 class="sa-h2" id="sa-h-hybrid">{H.hybridTitle}</h2>
+            <p class="sa-lede">{H.hybridBody}</p>
+            <ul class="sa-checks">
+              {H.hybridList.map((x) => <li><Icon name="check" size={18} />{x}</li>)}
+            </ul>
+            <a class="sa-btn sa-btn--amber sa-btn--lg" href="#/book?s=hybrid">{H.hybridCta}<Icon name="arrow" /></a>
+          </div>
+          <div class="sa-hybrid__art" data-sr aria-hidden="true">
+            <svg class="sa-cells" viewBox="0 0 360 260" direction="ltr">
+              <rect x="10" y="30" width="340" height="200" rx="14" fill="none" stroke="#6fd3c4" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="6 6" />
+              {Array.from({ length: 14 }, (_, i) => {
+                const h = [148, 152, 150, 154, 149, 151, 112, 150, 153, 149, 151, 154, 152, 150][i];
+                return (
+                  <g>
+                    <rect x={26 + i * 23} y={214 - 160} width="16" height="160" rx="3" fill="#ffffff" fill-opacity="0.06" />
+                    <rect class="sa-cells__bar" x={26 + i * 23} y={214 - h} width="16" height={h} rx="3" fill={i === 6 ? '#f0a020' : '#6fd3c4'} style={`--d:${i * 40}ms`} />
+                  </g>
+                );
+              })}
+              <text x="20" y="20" class="sa-cells__t">HV BATTERY · 14 BLOCKS</text>
+              <text x="340" y="252" text-anchor="end" class="sa-cells__t">BLOCK 07 · REPLACE</text>
+              <path d="M187 40 V48" stroke="#f0a020" stroke-width="3" />
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <section class="sa-wrap sa-sec" aria-labelledby="sa-h-how">
+        <div class="sa-sechead" data-sr>
+          <div>
+            <p class="sa-kicker">{H.howKicker}</p>
+            <h2 class="sa-h2" id="sa-h-how">{H.howTitle}</h2>
+          </div>
+        </div>
+        <ol class="sa-how">
+          {H.how.map((h, i) => (
+            <li data-sr>
+              <span class="sa-how__n" dir="ltr">{i + 1}<small>/4</small></span>
+              <span class="sa-how__ico"><Icon name={(['calendar', 'truck', 'gauge', 'card'] as IconName[])[i]} size={22} /></span>
+              <h3>{h.t}</h3>
+              <p>{h.b}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section class="sa-wrap sa-sec" aria-labelledby="sa-h-rev">
+        <p class="sa-kicker" id="sa-h-rev" data-sr>{H.reviewsKicker}</p>
+        <ul class="sa-reviews">
+          {H.reviews.map((r) => (
+            <li data-sr>
+              <figure class="sa-review">
+                <p class="sa-stars" aria-label="5/5">{'★★★★★'}</p>
+                <blockquote>{r.q}</blockquote>
+                <figcaption><b>{r.n}</b><span>{r.c}</span></figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section class="sa-cta" aria-labelledby="sa-h-cta">
+        <div class="sa-wrap sa-cta__in" data-sr>
+          <div>
+            <h2 class="sa-cta__title" id="sa-h-cta">{H.ctaTitle}</h2>
+            <p>{H.ctaBody}</p>
+          </div>
+          <a class="sa-btn sa-btn--white sa-btn--lg" href="#/book">{H.ctaButton}<Icon name="arrow" /></a>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ SERVICES ============ -->
+    <section class="sa-view" data-view="services" aria-labelledby="sa-h-services" hidden>
+      <header class="sa-phead">
+        <div class="sa-wrap">
+          <p class="sa-kicker" data-rv>{S.kicker}</p>
+          <h1 class="sa-ptitle" id="sa-h-services" tabindex="-1" data-rv>{S.title}</h1>
+          <p class="sa-lede" data-rv>{S.intro}</p>
+        </div>
+      </header>
+
+      <div class="sa-classbar" data-rv>
+        <div class="sa-wrap sa-classbar__in">
+          <span class="sa-classbar__l" id="sa-class-l">{S.classTitle}</span>
+          <div class="sa-seg" role="group" aria-labelledby="sa-class-l">
+            {classes.map((c) => (
+              <button type="button" class="sa-seg__b" data-sa-class={c} aria-pressed={c === 'mid' ? 'true' : 'false'}>
+                <b>{t.classes[c]}</b>
+                <small>{t.classes.hint[c]}</small>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div class="sa-wrap">
+        {catOrder.map((cat) => (
+          <section class="sa-menu-sec" aria-labelledby={`sa-cat-${cat}`}>
+            <h2 class="sa-h3" id={`sa-cat-${cat}`} data-sr>{t.cats[cat]}</h2>
+            <ul class="sa-svcs">
+              {services.filter((s) => s.cat === cat).map((s) => {
+                const c = t.services[s.id];
+                return (
+                  <li class="sa-svc" data-sr data-sa-svc={s.id}>
+                    <span class="sa-svc__ico"><Icon name={s.icon} size={26} /></span>
+                    <div class="sa-svc__main">
+                      <h3 class="sa-svc__name">{c.name}</h3>
+                      <p class="sa-svc__desc">{c.desc}</p>
+                      <details class="sa-svc__inc">
+                        <summary>{S.includes}<Icon name="plus" size={16} /></summary>
+                        <ul>{c.inc.map((x) => <li><Icon name="check" size={16} />{x}</li>)}</ul>
+                      </details>
+                    </div>
+                    <div class="sa-svc__meta">
+                      <p class="sa-svc__dur"><Icon name="clock" size={16} /><span class="sa-sr">{S.duration}: </span><span dir="ltr">{s.mins >= 60 ? `${+(s.mins / 60).toFixed(1)} ${t.common.hr}` : `${s.mins} ${t.common.min}`}</span></p>
+                      <p class="sa-svc__price" aria-live="polite">
+                        <b
+                          dir="ltr"
+                          data-sa-price
+                          data-small={s.price.small ?? ''}
+                          data-mid={s.price.mid ?? ''}
+                          data-large={s.price.large ?? ''}
+                          data-hybrid={s.price.hybrid ?? ''}
+                        >{s.price.mid ?? '—'}</b>
+                        <small data-sa-cur hidden={s.price.mid === null}>{cur}</small>
+                        <small class="sa-svc__na" data-sa-na hidden={s.price.mid !== null}>{S.hybridOnly}</small>
+                      </p>
+                      <a class="sa-btn sa-btn--ghost sa-btn--sm" href={`#/book?s=${s.id}`} data-sa-svc-book>{S.book}<Icon name="arrow" size={16} /></a>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+
+        <section class="sa-planner" aria-labelledby="sa-h-odo" data-sr>
+          <div class="sa-planner__copy">
+            <p class="sa-kicker">{S.odoKicker}</p>
+            <h2 class="sa-h2" id="sa-h-odo">{S.odoTitle}</h2>
+            <p class="sa-lede">{S.odoIntro}</p>
+          </div>
+          <div class="sa-planner__tool">
+            <label class="sa-label" for="sa-odo">{S.odoLabel}</label>
+            <div class="sa-odo" aria-hidden="true" dir="ltr" data-sa-odo-digits>
+              {pad6(firstOdo).split('').map((d) => <span>{d}</span>)}
+              <em>{t.common.km}</em>
+            </div>
+            <input class="sa-range" type="range" id="sa-odo" min="0" max="250000" step="500" value={firstOdo} data-sa-odo aria-valuetext={`${firstOdo.toLocaleString('en-US')} ${t.common.km}`} />
+            <div class="sa-planner__out" aria-live="polite">
+              <p>{S.odoNext} <b dir="ltr" data-sa-odo-at>{firstNext.at.toLocaleString('en-US')} {t.common.km}</b></p>
+              <p>{S.odoIs} <b data-sa-odo-svc>{t.services[firstNext.id].name}</b> · <b dir="ltr" data-sa-odo-price>{services.find((s) => s.id === firstNext.id)?.price.mid}</b> {cur}</p>
+            </div>
+            <a class="sa-btn sa-btn--red" href={`#/book?s=${firstNext.id}`} data-sa-odo-book>{S.odoBook}<Icon name="arrow" size={18} /></a>
+          </div>
+        </section>
+
+        <section class="sa-sec sa-extras" aria-labelledby="sa-h-extras">
+          <h2 class="sa-h3" id="sa-h-extras" data-sr>{S.extrasTitle}</h2>
+          <ul class="sa-extras__grid">
+            {S.extras.map((x, i) => (
+              <li data-sr>
+                <span class="sa-extras__ico"><Icon name={(['check', 'wrench', 'camera', 'truck'] as IconName[])[i]} size={22} /></span>
+                <h3>{x.t}</h3>
+                <p>{x.b}</p>
+              </li>
+            ))}
+          </ul>
+          <p class="sa-note">{S.note}</p>
+        </section>
+      </div>
+    </section>
+
+    <!-- ============ BOOK ============ -->
+    <section class="sa-view" data-view="book" aria-labelledby="sa-h-book" hidden>
+      <header class="sa-phead">
+        <div class="sa-wrap">
+          <p class="sa-kicker" data-rv>{B.kicker}</p>
+          <h1 class="sa-ptitle" id="sa-h-book" tabindex="-1" data-rv>{B.title}</h1>
+          <p class="sa-lede" data-rv>{B.intro}</p>
+        </div>
+      </header>
+
+      <div class="sa-wrap sa-book">
+        <form class="sa-form" novalidate data-sa-book>
+          <fieldset class="sa-fs" data-rv>
+            <legend><span class="sa-fs__n" dir="ltr">01</span>{B.stepCar}</legend>
+            <div class="sa-grid3">
+              <div class="sa-field">
+                <label class="sa-label" for="sa-make">{B.make}</label>
+                <select class="sa-input" id="sa-make" name="make" aria-describedby="sa-err-make">
+                  <option value="">{B.choose}</option>
+                  {makes.map((m) => <option value={m.id}>{m.name[lang]}</option>)}
+                </select>
+                <p class="sa-err" id="sa-err-make" data-sa-err="make" hidden></p>
+              </div>
+              <div class="sa-field">
+                <label class="sa-label" for="sa-model">{B.model}</label>
+                <select class="sa-input" id="sa-model" name="model" disabled aria-describedby="sa-err-model">
+                  <option value="">{B.chooseMakeFirst}</option>
+                </select>
+                <p class="sa-err" id="sa-err-model" data-sa-err="model" hidden></p>
+              </div>
+              <div class="sa-field">
+                <label class="sa-label" for="sa-year">{B.year}</label>
+                <select class="sa-input" id="sa-year" name="year" aria-describedby="sa-err-year">
+                  <option value="">{B.choose}</option>
+                  {years.map((y) => <option value={y}>{y}</option>)}
+                </select>
+                <p class="sa-err" id="sa-err-year" data-sa-err="year" hidden></p>
+              </div>
+            </div>
+            <p class="sa-classout" aria-live="polite">
+              <Icon name="car" size={20} />
+              <span>{B.classIs}:</span>
+              <b data-sa-classout>{B.classNone}</b>
+            </p>
+          </fieldset>
+
+          <fieldset class="sa-fs" data-rv aria-describedby="sa-svc-hint">
+            <legend><span class="sa-fs__n" dir="ltr">02</span>{B.stepService}</legend>
+            <p class="sa-hint" id="sa-svc-hint">{B.servicesHint}</p>
+            <div class="sa-opts">
+              {services.map((s) => (
+                <label class="sa-opt" data-sa-opt={s.id}>
+                  <input type="checkbox" name="svc" value={s.id} />
+                  <span class="sa-opt__box" aria-hidden="true"><Icon name="check" size={16} /></span>
+                  <span class="sa-opt__ico"><Icon name={s.icon} size={22} /></span>
+                  <span class="sa-opt__txt">
+                    <b>{t.services[s.id].name}</b>
+                    <small>{t.services[s.id].short}</small>
+                  </span>
+                  <span class="sa-opt__price" dir="ltr" data-sa-oprice>{t.common.from} {minPrice(s.price)}</span>
+                </label>
+              ))}
+            </div>
+            <p class="sa-err" data-sa-err="services" hidden></p>
+          </fieldset>
+
+          <fieldset class="sa-fs" data-rv>
+            <legend><span class="sa-fs__n" dir="ltr">03</span>{B.stepWhen}</legend>
+            <div class="sa-field sa-field--date">
+              <label class="sa-label" for="sa-date">{B.date}</label>
+              <input class="sa-input" type="date" id="sa-date" name="date" aria-describedby="sa-date-hint sa-err-date" />
+              <p class="sa-hint" id="sa-date-hint">{B.dateHint}</p>
+              <p class="sa-err" id="sa-err-date" data-sa-err="date" hidden></p>
+            </div>
+            <div class="sa-field" role="radiogroup" aria-labelledby="sa-time-l">
+              <span class="sa-label" id="sa-time-l">{B.time}</span>
+              <div class="sa-slots">
+                {slots.map((s) => (
+                  <label class="sa-slot">
+                    <input type="radio" name="time" value={s} />
+                    <span dir="ltr">{s}</span>
+                  </label>
+                ))}
+              </div>
+              <p class="sa-err" data-sa-err="time" hidden></p>
+            </div>
+          </fieldset>
+
+          <fieldset class="sa-fs" data-rv>
+            <legend><span class="sa-fs__n" dir="ltr">04</span>{B.stepPickup}</legend>
+            <div class="sa-field" role="radiogroup" aria-labelledby="sa-pick-l">
+              <span class="sa-label" id="sa-pick-l">{B.pickupLabel}</span>
+              <div class="sa-picks">
+                <label class="sa-pick">
+                  <input type="radio" name="pickup" value="self" checked />
+                  <span class="sa-pick__ico"><Icon name="pin" size={22} /></span>
+                  <span><b>{B.pickupSelf}</b><small>{B.pickupSelfD}</small></span>
+                </label>
+                <label class="sa-pick">
+                  <input type="radio" name="pickup" value="us" />
+                  <span class="sa-pick__ico"><Icon name="truck" size={22} /></span>
+                  <span><b>{B.pickupUs}</b><small>{B.pickupUsD}</small></span>
+                </label>
+              </div>
+            </div>
+            <div class="sa-grid2" data-sa-pickup-fields hidden>
+              <div class="sa-field">
+                <label class="sa-label" for="sa-area">{B.area}</label>
+                <select class="sa-input" id="sa-area" name="area" aria-describedby="sa-err-area">
+                  <option value="">{B.choose}</option>
+                  {B.areas.map((a) => <option value={a}>{a}</option>)}
+                </select>
+                <p class="sa-err" id="sa-err-area" data-sa-err="area" hidden></p>
+              </div>
+              <div class="sa-field">
+                <label class="sa-label" for="sa-addr">{B.address}</label>
+                <input class="sa-input" type="text" id="sa-addr" name="address" placeholder={B.addressPh} autocomplete="street-address" aria-describedby="sa-err-address" />
+                <p class="sa-err" id="sa-err-address" data-sa-err="address" hidden></p>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="sa-fs" data-rv>
+            <legend><span class="sa-fs__n" dir="ltr">05</span>{B.stepYou}</legend>
+            <div class="sa-grid2">
+              <div class="sa-field">
+                <label class="sa-label" for="sa-name">{B.name}</label>
+                <input class="sa-input" type="text" id="sa-name" name="name" placeholder={B.namePh} autocomplete="name" aria-describedby="sa-err-name" />
+                <p class="sa-err" id="sa-err-name" data-sa-err="name" hidden></p>
+              </div>
+              <div class="sa-field">
+                <label class="sa-label" for="sa-phone">{B.phone}</label>
+                <input class="sa-input" type="tel" id="sa-phone" name="phone" placeholder={B.phonePh} autocomplete="tel" inputmode="tel" dir="ltr" aria-describedby="sa-err-phone" />
+                <p class="sa-err" id="sa-err-phone" data-sa-err="phone" hidden></p>
+              </div>
+              <div class="sa-field">
+                <label class="sa-label" for="sa-km">{B.km}</label>
+                <input class="sa-input" type="text" id="sa-km" name="km" placeholder={B.kmPh} inputmode="numeric" dir="ltr" />
+              </div>
+              <div class="sa-field">
+                <label class="sa-label" for="sa-notes">{B.notes}</label>
+                <input class="sa-input" type="text" id="sa-notes" name="notes" placeholder={B.notesPh} />
+              </div>
+            </div>
+          </fieldset>
+
+          <p class="sa-errsum" role="alert" data-sa-errsum hidden></p>
+          <button class="sa-btn sa-btn--red sa-btn--lg sa-btn--block sa-form__submit" type="submit">{B.submit}<Icon name="arrow" /></button>
+        </form>
+
+        <aside class="sa-sum" aria-labelledby="sa-h-sum">
+          <div class="sa-sum__card">
+            <div class="sa-sum__head">
+              <h2 id="sa-h-sum">{B.summary}</h2>
+              <Icon name="doc" size={20} />
+            </div>
+            <dl class="sa-sum__dl">
+              <div><dt>{B.sumCar}</dt><dd data-sa-s-car>{B.sumNone}</dd></div>
+              <div><dt>{B.sumServices}</dt><dd><ul class="sa-sum__list" data-sa-s-svcs><li>{B.sumNone}</li></ul></dd></div>
+              <div><dt>{B.sumWhen}</dt><dd data-sa-s-when>{B.sumNone}</dd></div>
+              <div><dt>{B.sumPickup}</dt><dd data-sa-s-pick>{B.pickupSelf}</dd></div>
+            </dl>
+            <dl class="sa-sum__tot">
+              <div><dt>{B.subtotal}</dt><dd dir="ltr"><span data-sa-s-sub>0</span> {cur}</dd></div>
+              <div><dt>{B.delivery}</dt><dd data-sa-s-del>—</dd></div>
+              <div class="sa-sum__grand"><dt>{B.total}</dt><dd dir="ltr" aria-live="polite"><span data-sa-s-total>0</span> {cur}</dd></div>
+            </dl>
+            <p class="sa-sum__note"><Icon name="shield" size={16} />{B.totalNote}</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ TRACK ============ -->
+    <section class="sa-view sa-trackv" data-view="track" aria-labelledby="sa-h-track" hidden>
+      <header class="sa-phead sa-phead--dark">
+        <div class="sa-wrap">
+          <p class="sa-kicker sa-kicker--light" data-rv>{TR.kicker}</p>
+          <h1 class="sa-ptitle" id="sa-h-track" tabindex="-1" data-rv>{TR.title}</h1>
+          <p class="sa-lede" data-rv>{TR.intro}</p>
+        </div>
+      </header>
+
+      <div class="sa-wrap sa-track">
+        <div class="sa-lookup" data-sa-lookup data-rv>
+          <form class="sa-lookup__form" novalidate data-sa-lookup-form>
+            <div class="sa-field">
+              <label class="sa-label" for="sa-code">{TR.code}</label>
+              <input class="sa-input sa-input--code" type="text" id="sa-code" name="code" placeholder={TR.codePh} autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" maxlength="8" />
+            </div>
+            <div class="sa-field">
+              <label class="sa-label" for="sa-p3">{TR.phone3}</label>
+              <input class="sa-input sa-input--code" type="text" id="sa-p3" name="phone3" placeholder={TR.phone3Ph} inputmode="numeric" autocomplete="off" dir="ltr" maxlength="3" />
+            </div>
+            <button class="sa-btn sa-btn--red sa-btn--lg" type="submit"><Icon name="search" />{TR.submit}</button>
+          </form>
+          <p class="sa-lookup__msg" role="status" aria-live="polite" data-sa-lookup-msg></p>
+          <div class="sa-demo">
+            <p class="sa-demo__l"><b>{TR.demoLabel}</b> <span>{TR.demoHint}</span></p>
+            <ul class="sa-demo__chips">
+              {jobs.map((j) => (
+                <li>
+                  <button type="button" class="sa-chip" data-sa-demo={j.code}>
+                    <span class="sa-code" dir="ltr">{j.code}</span>
+                    <span class="sa-chip__car">{carName(j)}</span>
+                    <span class="sa-pill" data-step={j.step}>{TR.demoStatus[j.code]}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <button type="button" class="sa-link sa-lookup__last" data-sa-last hidden><Icon name="clock" size={16} /><span data-sa-last-t></span></button>
+        </div>
+
+        <div class="sa-demo sa-mine" data-sa-mine>
+          <p class="sa-demo__l"><b>{TR.mineTitle}</b> <span>{TR.mineHint}</span></p>
+          <p class="sa-lookup__msg" data-sa-mine-none hidden>{TR.mineNone}</p>
+          <ul class="sa-demo__chips" data-sa-mine-chips></ul>
+        </div>
+
+        <article class="sa-job" data-sa-mybook aria-labelledby="sa-h-mybook" hidden tabindex="-1">
+          <div class="sa-job__bar">
+            <h2 class="sa-job__h" id="sa-h-mybook">
+              <span class="sa-code sa-code--lg" dir="ltr" data-sa-mybook-code></span>
+              <span class="sa-pill" data-sa-mybook-pill>—</span>
+            </h2>
+            <button type="button" class="sa-btn sa-btn--ghost sa-btn--sm" data-sa-mybook-back><Icon name="search" size={16} />{TR.mineBack}</button>
+          </div>
+          <div class="sa-job__grid">
+            <div class="sa-job__main">
+              <section class="sa-panel sa-carcard" aria-label={TR.mineCar}>
+                <div class="sa-carcard__info">
+                  <p class="sa-carcard__name" data-sa-mybook-car></p>
+                  <dl class="sa-spec">
+                    <div><dt>{TR.minePlanned}</dt><dd dir="ltr" data-sa-mybook-when></dd></div>
+                    <div><dt>{TR.mineTotal}</dt><dd dir="ltr" data-sa-mybook-total></dd></div>
+                  </dl>
+                </div>
+              </section>
+              <section class="sa-panel sa-tl" aria-labelledby="sa-tlh-mybook">
+                <div class="sa-panel__head">
+                  <h3 id="sa-tlh-mybook">{TR.timeline}</h3>
+                  <p class="sa-tl__status" data-sa-mybook-status>{TR.mineStatus}</p>
+                </div>
+                <div class="sa-tl__body">
+                  <ol class="sa-steps" data-sa-mybook-steps>
+                    {steps.map((s, i) => (
+                      <li class="sa-step" data-sa-step={i}>
+                        <span class="sa-step__dot" aria-hidden="true"><Icon name="check" size={14} /></span>
+                        <span class="sa-step__name">{t.steps[s]}</span>
+                        <span class="sa-step__time" dir="ltr" data-sa-step-time></span>
+                        <span class="sa-sr" data-sa-step-sr></span>
+                      </li>
+                    ))}
+                  </ol>
+                  <p class="sa-lookup__msg" data-sa-mybook-updated aria-live="polite"></p>
+                </div>
+              </section>
+            </div>
+          </div>
+        </article>
+
+        {jobs.map((j) => {
+          const J = t.jobs[j.code];
+          const mech = t.mechs[j.mech];
+          const pending = j.extras.filter((e) => !e.locked);
+          const lockedExtras = j.extras.filter((e) => e.locked);
+          const base = jobTotal(j, 'locked');
+          return (
+            <article class="sa-job" data-sa-job={j.code} aria-labelledby={`sa-jh-${j.code}`} hidden tabindex="-1">
+              <div class="sa-job__bar">
+                <h2 class="sa-job__h" id={`sa-jh-${j.code}`}>
+                  <span class="sa-code sa-code--lg" dir="ltr">{j.code}</span>
+                  <span class="sa-pill" data-step={j.step} data-sa-jpill>{t.steps[steps[j.step]]}</span>
+                </h2>
+                <button type="button" class="sa-btn sa-btn--ghost sa-btn--sm" data-sa-switch><Icon name="search" size={16} />{TR.switchJob}</button>
+              </div>
+
+              <div class="sa-job__grid">
+                <div class="sa-job__main">
+                  <!-- car card -->
+                  <section class="sa-panel sa-carcard" aria-label={carName(j)}>
+                    <div class="sa-carcard__art">
+                      {carPh(j) ? (
+                        <div class="sa-ph sa-ph--car">
+                          <DemoPhoto p={carPh(j)} lang={lang} ar={16 / 10} width={640} sizes="(min-width: 900px) 40vw, 100vw" />
+                        </div>
+                      ) : (
+                        <CarArt body={j.body} color={j.color} lift={j.step < 5} label={carName(j)} />
+                      )}
+                    </div>
+                    <div class="sa-carcard__info">
+                      <p class="sa-carcard__name">{carName(j)}</p>
+                      <Plate num={j.plate} label={`${t.common.plate}: ${j.plate}`} class="sa-carcard__plate" />
+                      <dl class="sa-spec">
+                        <div><dt>{TR.odo}</dt><dd dir="ltr">{j.odo.toLocaleString('en-US')} {t.common.km}</dd></div>
+                        <div><dt>{t.common.bay}</dt><dd dir="ltr">0{j.bay}</dd></div>
+                        <div><dt>{TR.checkedIn}</dt><dd dir="ltr">{j.times[0]}</dd></div>
+                        <div><dt>{TR.eta}</dt><dd dir="ltr">{J.eta}</dd></div>
+                      </dl>
+                      <div class="sa-mech">
+                        <span class="sa-avatar" aria-hidden="true">{initials(mech.name)}</span>
+                        <span><small>{TR.mechanic}</small><b>{mech.name}</b><small>{mech.role}</small></span>
+                        <button type="button" class="sa-iconbtn" data-sa-call aria-label={`${t.common.call} — ${mech.name}`}><Icon name="phone" size={18} /></button>
+                      </div>
+                    </div>
+                  </section>
+
+                  <!-- timeline -->
+                  <section class="sa-panel sa-tl" aria-labelledby={`sa-tlh-${j.code}`}>
+                    <div class="sa-panel__head">
+                      <h3 id={`sa-tlh-${j.code}`}>{TR.timeline}</h3>
+                      <p class="sa-tl__status" data-sa-jstatus>{J.status}</p>
+                    </div>
+                    <div class="sa-tl__body">
+                      <Gauge value={j.step / 5} readout={`${Math.round((j.step / 5) * 100)}%`} class="sa-tl__gauge" label={`${TR.progress}`} />
+                      <ol class="sa-steps" data-sa-steps>
+                        {steps.map((s, i) => (
+                          <li class="sa-step" data-sa-step={i}>
+                            <span class="sa-step__dot" aria-hidden="true"><Icon name="check" size={14} /></span>
+                            <span class="sa-step__name">{t.steps[s]}</span>
+                            <span class="sa-step__time" dir="ltr" data-sa-step-time>{j.times[i] ?? ''}</span>
+                            <span class="sa-sr" data-sa-step-sr></span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  </section>
+
+                  {pending.length > 0 && (
+                    <section class="sa-panel sa-extra" aria-labelledby={`sa-exh-${j.code}`} data-sa-extra>
+                      <div class="sa-extra__head">
+                        <span class="sa-extra__ico"><Icon name="wrench" size={22} /></span>
+                        <div>
+                          <h3 id={`sa-exh-${j.code}`}>{TR.extraTitle}</h3>
+                          <p>{TR.extraIntro}</p>
+                        </div>
+                        <span class="sa-pill sa-pill--sent" data-sa-sent-pill hidden>{TR.sentPill}</span>
+                      </div>
+                      <ul class="sa-xitems">
+                        {pending.map((e) => (
+                          <li class="sa-xitem" data-sa-x={e.id} data-price={e.price}>
+                            {ph[`bay-${e.photo}`] ? (
+                              <div class="sa-ph sa-xitem__photo">
+                                <DemoPhoto p={ph[`bay-${e.photo}`]} lang={lang} ar={4 / 3} width={320} sizes="(max-width: 900px) 100vw, 220px" />
+                                <span class="sa-ph__stamp" dir="ltr">{`BAY 0${j.bay} · ${j.times[j.times.length - 1]}`}</span>
+                              </div>
+                            ) : (
+                              <Photo kind={e.photo} label={t.photos[e.photo]} stamp={`BAY 0${j.bay} · ${j.times[j.times.length - 1]}`} class="sa-xitem__photo" />
+                            )}
+                            <div class="sa-xitem__body">
+                              <div class="sa-xitem__top">
+                                <span class="sa-urg" data-urg={e.urgency}>{t.urgency[e.urgency]}</span>
+                                <span class="sa-xitem__price" dir="ltr">+{e.price} {cur}</span>
+                              </div>
+                              <h4 id={`sa-x-${j.code}-${e.id}`}>{t.items[e.id].name}</h4>
+                              <p>{t.items[e.id].why}</p>
+                              <div class="sa-decide" role="group" aria-labelledby={`sa-x-${j.code}-${e.id}`}>
+                                <button type="button" class="sa-decide__b sa-decide__b--yes" data-sa-dec="approved" aria-pressed="false"><Icon name="check" size={18} />{TR.approve}</button>
+                                <button type="button" class="sa-decide__b sa-decide__b--no" data-sa-dec="declined" aria-pressed="false"><Icon name="x" size={18} />{TR.decline}</button>
+                              </div>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                      <div class="sa-extra__foot">
+                        <p class="sa-extra__left" aria-live="polite" data-sa-left>{fill(TR.undecided, { n: pending.length, total: pending.length })}</p>
+                        <dl class="sa-extra__sum">
+                          <div><dt>{TR.ifApproved}</dt><dd dir="ltr">+<span data-sa-xsum>0</span> {cur}</dd></div>
+                          <div class="is-big"><dt>{TR.newTotal}</dt><dd dir="ltr" aria-live="polite"><span data-sa-xtotal>{base}</span> {cur}</dd></div>
+                        </dl>
+                        <div class="sa-extra__acts">
+                          <button type="button" class="sa-btn sa-btn--red" data-sa-send disabled>{TR.send}<Icon name="arrow" size={18} /></button>
+                          <button type="button" class="sa-link" data-sa-reset><Icon name="minus" size={16} />{TR.reset}</button>
+                        </div>
+                        <p class="sa-saved"><Icon name="check" size={14} />{TR.saved}</p>
+                      </div>
+                    </section>
+                  )}
+
+                  {lockedExtras.length > 0 && (
+                    <section class="sa-panel" aria-labelledby={`sa-lxh-${j.code}`}>
+                      <div class="sa-panel__head">
+                        <h3 id={`sa-lxh-${j.code}`}>{TR.extraTitle}</h3>
+                      </div>
+                      <ul class="sa-locked">
+                        {lockedExtras.map((e) => (
+                          <li>
+                            {ph[`bay-${e.photo}`] ? (
+                              <div class="sa-ph sa-locked__photo">
+                                <DemoPhoto p={ph[`bay-${e.photo}`]} lang={lang} ar={4 / 3} width={320} sizes="(max-width: 900px) 100vw, 160px" />
+                              </div>
+                            ) : (
+                              <Photo kind={e.photo} label={t.photos[e.photo]} class="sa-locked__photo" />
+                            )}
+                            <div>
+                              <h4>{t.items[e.id].name} <span class="sa-mono" dir="ltr">{e.price} {cur}</span></h4>
+                              <p>{t.items[e.id].why}</p>
+                              <p class="sa-locked__state">
+                                <span class:list={['sa-pill', e.locked === 'approved' ? 'sa-pill--ok' : 'sa-pill--no']}>{e.locked === 'approved' ? TR.approved : TR.declined}</span>
+                                <small>{fill(TR.lockedOn, { time: j.times[2] ?? j.times[j.times.length - 1] })}</small>
+                              </p>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+
+                  {j.step === 5 && (
+                    <section class="sa-panel sa-ready" aria-labelledby={`sa-rh-${j.code}`}>
+                      <div class="sa-ready__top">
+                        <span class="sa-ready__ico"><Icon name="check" size={28} /></span>
+                        <div>
+                          <h3 id={`sa-rh-${j.code}`}>{TR.readyTitle}</h3>
+                          <p>{TR.readyBody}</p>
+                        </div>
+                      </div>
+                      <fieldset class="sa-pay">
+                        <legend>{TR.payTitle}</legend>
+                        <label class="sa-pick">
+                          <input type="radio" name={`pay-${j.code}`} value="counter" checked />
+                          <span class="sa-pick__ico"><Icon name="pin" size={20} /></span>
+                          <span><b>{TR.payCounter}</b><small>{TR.payCounterD}</small></span>
+                        </label>
+                        <label class="sa-pick">
+                          <input type="radio" name={`pay-${j.code}`} value="cliq" />
+                          <span class="sa-pick__ico"><Icon name="bolt" size={20} /></span>
+                          <span><b>{TR.payCliq}</b><small dir="auto">{TR.payCliqD}</small></span>
+                        </label>
+                        <label class="sa-pick">
+                          <input type="radio" name={`pay-${j.code}`} value="card" />
+                          <span class="sa-pick__ico"><Icon name="card" size={20} /></span>
+                          <span><b>{TR.payCard}</b><small>{TR.payCardD}</small></span>
+                        </label>
+                      </fieldset>
+                      <div class="sa-ready__acts">
+                        <button type="button" class="sa-btn sa-btn--red sa-btn--lg" data-sa-pay>{fill(TR.payBtn, { total: money(base) })}</button>
+                        <button type="button" class="sa-btn sa-btn--ghost" data-sa-invoice><Icon name="doc" size={18} />{TR.invoice}</button>
+                        <button type="button" class="sa-btn sa-btn--ghost" data-sa-deliver><Icon name="truck" size={18} />{TR.deliver}</button>
+                      </div>
+                    </section>
+                  )}
+
+                  <!-- notes -->
+                  <section class="sa-panel" aria-labelledby={`sa-nh-${j.code}`}>
+                    <div class="sa-panel__head"><h3 id={`sa-nh-${j.code}`}>{TR.notes}</h3></div>
+                    <ol class="sa-notes" data-sa-notes>
+                      {J.notes.map((n) => (
+                        <li>
+                          <span class="sa-notes__t" dir="ltr">{n.t}</span>
+                          <p>{n.x}</p>
+                        </li>
+                      ))}
+                      {pending.length > 0 && (
+                        <li class="sa-notes__new" data-sa-sentnote hidden>
+                          <span class="sa-notes__t" dir="ltr" data-sa-sentnote-t></span>
+                          <p>{TR.sentNote}</p>
+                        </li>
+                      )}
+                    </ol>
+                    <p class="sa-notes__by"><span class="sa-avatar sa-avatar--sm" aria-hidden="true">{initials(mech.name)}</span>{mech.name}</p>
+                  </section>
+
+                  <!-- photos -->
+                  <section class="sa-panel" aria-labelledby={`sa-ph-${j.code}`}>
+                    <div class="sa-panel__head"><h3 id={`sa-ph-${j.code}`}><Icon name="camera" size={18} />{TR.photos}</h3></div>
+                    <ul class="sa-gallery">
+                      {j.photos.map((p, i) => (
+                        <li>
+                          <figure>
+                            {ph[`bay-${p}`] ? (
+                              <div class="sa-ph">
+                                <DemoPhoto p={ph[`bay-${p}`]} lang={lang} ar={4 / 3} width={420} sizes="(max-width: 900px) 100vw, 45vw" />
+                                <span class="sa-ph__stamp" dir="ltr">{`IMG_${(4100 + j.bay * 37 + i * 11)} · ${j.times[Math.min(i + 1, j.times.length - 1)]}`}</span>
+                              </div>
+                            ) : (
+                              <Photo kind={p} label={t.photos[p]} stamp={`IMG_${(4100 + j.bay * 37 + i * 11)} · ${j.times[Math.min(i + 1, j.times.length - 1)]}`} />
+                            )}
+                            <figcaption>{t.photos[p]}</figcaption>
+                          </figure>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                </div>
+
+                <!-- estimate -->
+                <aside class="sa-job__side">
+                  <section class="sa-panel sa-est" aria-labelledby={`sa-eh-${j.code}`}>
+                    <div class="sa-panel__head"><h3 id={`sa-eh-${j.code}`}>{TR.estimate}</h3><Icon name="doc" size={18} /></div>
+                    <table class="sa-est__t">
+                      <thead><tr><th scope="col">{TR.item}</th><th scope="col">{TR.price}</th></tr></thead>
+                      <tbody>
+                        {j.base.map((b) => (
+                          <tr><th scope="row">{t.items[b.id].name}</th><td dir="ltr">{b.price}</td></tr>
+                        ))}
+                        {lockedExtras.filter((e) => e.locked === 'approved').map((e) => (
+                          <tr class="is-extra"><th scope="row">{t.items[e.id].name}<small>{TR.approvedExtra}</small></th><td dir="ltr">{e.price}</td></tr>
+                        ))}
+                        {pending.map((e) => (
+                          <tr class="is-extra" data-sa-xrow={e.id} hidden><th scope="row">{t.items[e.id].name}<small>{TR.approvedExtra}</small></th><td dir="ltr">{e.price}</td></tr>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr><th scope="row">{TR.total}</th><td dir="ltr" aria-live="polite"><span data-sa-total>{base}</span> {cur}</td></tr>
+                      </tfoot>
+                    </table>
+                    <p class="sa-est__vat" data-sa-vat>{fill(TR.vatNote, { vat: vatOf(base) })}</p>
+                    <p class="sa-est__war"><Icon name="shield" size={16} />{TR.warrantyLine}</p>
+                  </section>
+                  <div class="sa-panel sa-help">
+                    <p><b>{t.brand}</b></p>
+                    <p dir="ltr" class="sa-mono">{t.footer.phone}</p>
+                    <div class="sa-help__btns">
+                      <button type="button" class="sa-btn sa-btn--ink sa-btn--sm" data-sa-call><Icon name="phone" size={16} />{t.common.call}</button>
+                      <button type="button" class="sa-btn sa-btn--ghost sa-btn--sm" data-sa-msg><Icon name="chat" size={16} />{t.common.whatsapp}</button>
+                    </div>
+                  </div>
+                </aside>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+
+    <!-- ============ 404 ============ -->
+    <section class="sa-view" data-view="404" aria-labelledby="sa-h-404" hidden>
+      <header class="sa-phead">
+        <div class="sa-wrap">
+          <p class="sa-kicker" data-rv>{t.notFound.kicker}</p>
+          <h1 class="sa-ptitle" id="sa-h-404" tabindex="-1" data-rv>{t.notFound.title}</h1>
+          <p class="sa-lede" data-rv>{t.notFound.body}</p>
+        </div>
+      </header>
+      <div class="sa-wrap" data-rv style="padding-block: 32px; display: flex; gap: 12px; flex-wrap: wrap;">
+        <a class="sa-btn sa-btn--red sa-btn--lg" href="#/">{t.notFound.home}</a>
+        <a class="sa-btn sa-btn--ghost sa-btn--lg" href="#/book">{t.notFound.book}</a>
+        <a class="sa-btn sa-btn--ghost sa-btn--lg" href="#/track">{t.notFound.track}</a>
+      </div>
+    </section>
+
+    <!-- ============ ABOUT ============ -->
+    <section class="sa-view" data-view="about" aria-labelledby="sa-h-about" hidden>
+      <header class="sa-phead">
+        <div class="sa-wrap">
+          <p class="sa-kicker" data-rv>{A.kicker}</p>
+          <h1 class="sa-ptitle" id="sa-h-about" tabindex="-1" data-rv>{A.title}</h1>
+        </div>
+      </header>
+
+      <div class="sa-wrap">
+        <div class="sa-story">
+          <div class="sa-story__txt">
+            {A.story.map((p) => <p data-sr>{p}</p>)}
+          </div>
+          <figure class="sa-story__fig" data-sr>
+            <div class="sa-story__since">
+              <span>EST.</span>
+              <b dir="ltr">2009</b>
+              <span>{isAr ? 'ماركا · عمّان' : 'MARKA · AMMAN'}</span>
+            </div>
+            <CarArt body="sedan" color="#d7261e" lift />
+          </figure>
+        </div>
+
+        <section class="sa-sec" aria-labelledby="sa-h-why">
+          <p class="sa-kicker" data-sr>{A.whyKicker}</p>
+          <h2 class="sa-sr" id="sa-h-why">{A.whyKicker}</h2>
+          <ul class="sa-why">
+            {A.why.map((w) => (
+              <li data-sr>
+                <span class="sa-why__ico"><Icon name={w.icon as IconName} size={24} /></span>
+                <h3>{w.t}</h3>
+                <p>{w.b}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section class="sa-warranty" aria-labelledby="sa-h-war" data-sr>
+          <div class="sa-warranty__badge" aria-hidden="true">
+            <svg viewBox="0 0 160 180" direction="ltr">
+              <path d="M80 6 L150 32 V88 C150 132 120 162 80 174 C40 162 10 132 10 88 V32 Z" fill="#1b2026" />
+              <path d="M80 18 L139 40 V88 C139 126 113 151 80 161 C47 151 21 126 21 88 V40 Z" fill="none" stroke="#d7261e" stroke-width="3" />
+              <text x="80" y="92" text-anchor="middle" class="sa-warranty__n">6</text>
+              <text x="80" y="116" text-anchor="middle" class="sa-warranty__u">MONTHS</text>
+              <text x="80" y="138" text-anchor="middle" class="sa-warranty__u sa-warranty__u--r">10,000 KM</text>
+            </svg>
+          </div>
+          <div>
+            <p class="sa-kicker">{A.warrantyKicker}</p>
+            <h2 class="sa-h2" id="sa-h-war">{A.warrantyTitle}</h2>
+            <p class="sa-lede">{A.warrantyBody}</p>
+            <ul class="sa-checks sa-checks--dark">
+              {A.warrantyList.map((x) => <li><Icon name="check" size={18} />{x}</li>)}
+            </ul>
+          </div>
+        </section>
+
+        <section class="sa-sec" aria-labelledby="sa-h-cert">
+          <h2 class="sa-kicker" id="sa-h-cert" data-sr>{A.certKicker}</h2>
+          <ul class="sa-certs">
+            {A.certs.map((c, i) => (
+              <li data-sr>
+                <svg class="sa-certs__badge" viewBox="0 0 64 64" aria-hidden="true" direction="ltr">
+                  <path d="M32 3 L57 17.5 V46.5 L32 61 L7 46.5 V17.5 Z" fill="none" stroke="currentColor" stroke-width="2.5" />
+                  <path d="M32 11 L50 21.5 V42.5 L32 53 L14 42.5 V21.5 Z" fill="currentColor" opacity="0.12" />
+                  <text x="32" y="38" text-anchor="middle" class="sa-certs__n">{['HV3', 'AC', 'OBD', 'ECO'][i]}</text>
+                </svg>
+                <div>
+                  <h3>{c.t}</h3>
+                  <p>{c.b}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section class="sa-sec" aria-labelledby="sa-h-team">
+          <div class="sa-sechead" data-sr>
+            <div>
+              <p class="sa-kicker">{A.teamKicker}</p>
+              <h2 class="sa-h2" id="sa-h-team">{A.teamTitle}</h2>
+            </div>
+          </div>
+          <ul class="sa-team">
+            {(['khaled', 'rami', 'ahmad', 'lina'] as const).map((id, i) => {
+              const m = t.mechs[id];
+              return (
+                <li data-sr>
+                  <div class="sa-team__ring">
+                    <svg viewBox="0 0 120 120" aria-hidden="true" direction="ltr">
+                      <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-opacity="0.15" stroke-width="6" />
+                      <circle cx="60" cy="60" r="54" fill="none" stroke="#d7261e" stroke-width="6" stroke-dasharray={`${[300, 160, 120, 80][i]} 400`} transform="rotate(-90 60 60)" stroke-linecap="round" />
+                    </svg>
+                    <span class="sa-avatar sa-avatar--lg">{initials(m.name)}</span>
+                  </div>
+                  <h3>{m.name}</h3>
+                  <p>{m.role}</p>
+                  <p class="sa-team__yrs"><Icon name="wrench" size={14} />{m.years}</p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <section class="sa-sec sa-faq" aria-labelledby="sa-h-faq">
+          <h2 class="sa-h2" id="sa-h-faq" data-sr>{A.faqTitle}</h2>
+          <div class="sa-faq__list">
+            {A.faq.map((f) => (
+              <details class="sa-faq__item" data-sr>
+                <summary>{f.q}<span class="sa-faq__x" aria-hidden="true"><Icon name="plus" size={18} /></span></summary>
+                <p>{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        <section class="sa-sec sa-visit" aria-labelledby="sa-h-visit">
+          <div class="sa-visit__map" data-sr>
+            <MapArt label={A.mapLabel} pins={A.mapPins} />
+          </div>
+          <div class="sa-visit__info" data-sr>
+            <p class="sa-kicker">{A.visitKicker}</p>
+            <h2 class="sa-h2" id="sa-h-visit">{A.visitTitle}</h2>
+            <address class="sa-visit__addr">
+              <span><Icon name="pin" size={18} />{t.footer.address[0]}, {t.footer.address[1]}</span>
+              <span><Icon name="phone" size={18} /><span dir="ltr">{t.footer.phone}</span></span>
+            </address>
+            <p class="sa-visit__dir">{A.directions}</p>
+            <dl class="sa-hours">
+              {t.footer.hours.map((h, i) => (
+                <div class:list={[i === 2 && 'is-closed']}><dt>{h.d}</dt><dd dir="ltr">{h.t}</dd></div>
+              ))}
+            </dl>
+            <button type="button" class="sa-btn sa-btn--ink" data-sa-dir><Icon name="pin" size={18} />{A.getDirections}</button>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="sa-foot">
+    <div class="sa-tape" aria-hidden="true"></div>
+    <div class="sa-wrap">
+      <div class="sa-foot__grid">
+        <div class="sa-foot__brand">
+          <a class="sa-logo sa-logo--light" href="#/" aria-label={t.nav.homeLabel}>
+            <Logo lang={lang} tone="light" size={44} />
+          </a>
+          <p>{t.footer.tagline}</p>
+          <p class="sa-foot__dom" dir="ltr">sarhanauto.jo</p>
+        </div>
+        <div>
+          <h2 class="sa-foot__h">{t.footer.hoursTitle}</h2>
+          <dl class="sa-foot__hours">
+            {t.footer.hours.map((h) => (
+              <div><dt>{h.d}</dt><dd dir="ltr">{h.t}</dd></div>
+            ))}
+          </dl>
+        </div>
+        <div>
+          <h2 class="sa-foot__h">{t.footer.visitTitle}</h2>
+          <address class="sa-foot__addr">
+            <span><Icon name="pin" size={16} />{t.footer.address[0]}<br />{t.footer.address[1]}</span>
+            <span><Icon name="phone" size={16} /><span dir="ltr">{t.footer.phone}</span></span>
+            <span><Icon name="chat" size={16} /><span dir="ltr">{t.footer.mobile}</span></span>
+          </address>
+        </div>
+        <div>
+          <h2 class="sa-foot__h">{t.footer.navTitle}</h2>
+          <ul class="sa-foot__links">
+            {t.nav.items.map((i) => <li><a href={navHref(i.id)}>{i.label}</a></li>)}
+          </ul>
+        </div>
+      </div>
+      <div class="sa-foot__bar">
+        <p>{t.footer.rights}</p>
+        <button type="button" class="sa-foot__top" data-sa-top>{t.footer.top}<Icon name="arrow" size={16} /></button>
+      </div>
+    </div>
+  </footer>
+  <p class="sa-sr" aria-live="polite" data-sa-live></p>
+</div>
+
+<script>
+  import { gsap } from 'gsap';
+  import {
+    content,
+    classes,
+    steps,
+    services,
+    makes,
+    jobs,
+    jobByCode,
+    modelOf,
+    nextService,
+    serviceById,
+    VAT,
+    DELIVERY_FEE,
+    DELIVERY_FREE_FROM,
+    type CarClass,
+    type Job,
+    type JobCode,
+  } from './content';
+
+  const root = document.querySelector<HTMLElement>('[data-sa]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const lang = (root.dataset.lang === 'ar' ? 'ar' : 'en') as 'en' | 'ar';
+    const t = content[lang];
+    const S = t.servicesPage;
+    const B = t.book;
+    const TR = t.track;
+    const cur = t.common.jod;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const $ = <T extends Element = HTMLElement>(sel: string, el: ParentNode = root) => el.querySelector<T>(sel);
+    const $$ = <T extends Element = HTMLElement>(sel: string, el: ParentNode = root) => Array.from(el.querySelectorAll<T>(sel));
+    const fill = (s: string, vars: Record<string, string | number>) =>
+      s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+    const money = (n: number) => (Number.isInteger(n) ? n.toLocaleString('en-US') : n.toFixed(2));
+    const notice = (title: string, body: string, preview?: string) => {
+      const fn = (window as unknown as { nbDemoNotice?: (a: string, b: string, c?: string) => void }).nbDemoNotice;
+      if (fn) fn(title, body, preview);
+      else window.alert(`${title}\n\n${body}${preview ? `\n\n${preview}` : ''}`);
+    };
+    const live = $('[data-sa-live]');
+    const say = (msg: string) => {
+      if (!live) return;
+      live.textContent = '';
+      window.setTimeout(() => (live.textContent = msg), 40);
+    };
+    const store = {
+      get<T>(key: string, fallback: T): T {
+        try {
+          const raw = window.localStorage.getItem(`sarhan:${key}`);
+          return raw ? (JSON.parse(raw) as T) : fallback;
+        } catch {
+          return fallback;
+        }
+      },
+      set(key: string, val: unknown) {
+        try {
+          window.localStorage.setItem(`sarhan:${key}`, JSON.stringify(val));
+        } catch {
+          /* storage unavailable */
+        }
+      },
+      del(key: string) {
+        try {
+          window.localStorage.removeItem(`sarhan:${key}`);
+        } catch {
+          /* ignore */
+        }
+      },
+    };
+    const toLatin = (v: string) => v.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+    const amman = () => {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Amman',
+        weekday: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour12: false,
+      }).formatToParts(new Date());
+      const get = (k: string) => parts.find((p) => p.type === k)?.value ?? '';
+      return {
+        wd: get('weekday'),
+        h: parseInt(get('hour'), 10) % 24,
+        m: parseInt(get('minute'), 10),
+        hm: `${get('hour')}:${get('minute')}`.replace(/^24/, '00'),
+        iso: `${get('year')}-${get('month')}-${get('day')}`,
+      };
+    };
+    root.classList.add('is-js');
+    if (!reduce) root.classList.add('is-motion');
+
+    /* ---------- header, menu, open status ---------- */
+    const head = $('[data-sa-head]');
+    const burger = $<HTMLButtonElement>('[data-sa-burger]');
+    const menu = $('[data-sa-menu]');
+    const setMenu = (open: boolean) => {
+      if (!burger || !menu) return;
+      burger.setAttribute('aria-expanded', String(open));
+      menu.hidden = !open;
+      root.classList.toggle('is-menu', open);
+    };
+    burger?.addEventListener('click', () => setMenu(burger.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && burger?.getAttribute('aria-expanded') === 'true') {
+        setMenu(false);
+        burger.focus();
+      }
+    });
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 1000) setMenu(false);
+    });
+    const onScroll = () => head?.classList.toggle('is-scrolled', window.scrollY > 10);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    const openEl = $('[data-sa-open]');
+    const openDot = $('[data-sa-open-dot]');
+    const clockEl = $('[data-sa-clock]');
+    const tick = () => {
+      const now = amman();
+      const mins = now.h * 60 + now.m;
+      const close = now.wd === 'Thu' ? 16 * 60 : 18 * 60;
+      const isOpen = now.wd !== 'Fri' && mins >= 8 * 60 && mins < close;
+      if (openEl) {
+        const closeTxt = now.wd === 'Thu' ? '16:00' : '18:00';
+        openEl.innerHTML = '';
+        const b = document.createElement('b');
+        b.textContent = isOpen ? t.nav.open : t.nav.closed;
+        openEl.append(b);
+        const span = document.createElement('span');
+        span.dir = 'ltr';
+        span.textContent = isOpen ? ` · 08:00 – ${closeTxt}` : ` · 08:00`;
+        openEl.append(span);
+      }
+      openDot?.classList.toggle('is-open', isOpen);
+      if (clockEl) clockEl.textContent = now.hm;
+    };
+    tick();
+    window.setInterval(tick, 30000);
+
+    /* generic demo buttons */
+    root.addEventListener('click', (e) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>('[data-sa-call],[data-sa-msg],[data-sa-dir],[data-sa-top]');
+      if (!el) return;
+      if (el.hasAttribute('data-sa-call')) {
+        e.preventDefault();
+        notice(TR.callTitle, TR.callBody);
+      } else if (el.hasAttribute('data-sa-msg')) {
+        notice(TR.msgTitle, TR.msgBody);
+      } else if (el.hasAttribute('data-sa-dir')) {
+        notice(t.about.directionsTitle, t.about.directionsBody, `${t.brand}\n${t.footer.address.join(', ')}\n\n${t.about.directions}`);
+      } else if (el.hasAttribute('data-sa-top')) {
+        window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+      }
+    });
+
+    /* ---------- reveal on scroll ---------- */
+    const io =
+      'IntersectionObserver' in window
+        ? new IntersectionObserver(
+            (entries) => {
+              entries.forEach((en) => {
+                if (en.isIntersecting) {
+                  en.target.classList.add('is-in');
+                  io?.unobserve(en.target);
+                }
+              });
+            },
+            { rootMargin: '0px 0px -8% 0px' }
+          )
+        : null;
+    $$('[data-sr]').forEach((el) => (io ? io.observe(el) : el.classList.add('is-in')));
+
+    /* odometer-style count up for stats */
+    const counted = new WeakSet<Element>();
+    const countIo =
+      'IntersectionObserver' in window && !reduce
+        ? new IntersectionObserver((entries) => {
+            entries.forEach((en) => {
+              if (!en.isIntersecting || counted.has(en.target)) return;
+              counted.add(en.target);
+              const el = en.target as HTMLElement;
+              const end = Number(el.dataset.saCount);
+              const dec = end % 1 !== 0;
+              const o = { v: 0 };
+              gsap.to(o, {
+                v: end,
+                duration: 1.6,
+                ease: 'power3.out',
+                onUpdate: () => {
+                  el.textContent = dec ? o.v.toFixed(1) : Math.round(o.v).toLocaleString('en-US');
+                },
+              });
+              countIo?.unobserve(el);
+            });
+          }, { threshold: 0.6 })
+        : null;
+    $$('[data-sa-count]').forEach((el) => {
+      if (!countIo) return;
+      el.textContent = '0';
+      countIo.observe(el);
+    });
+
+    /* ---------- router ---------- */
+    const views = $$('[data-view]');
+    const routes = views.map((v) => v.dataset.view as string);
+    let current = '';
+    const parse = () => {
+      const h = location.hash;
+      if (h === '' || h === '#' || h === '#/') return { view: 'home', params: new URLSearchParams() };
+      if (!h.startsWith('#/')) return null;
+      const [path, qs] = h.slice(2).split('?');
+      return { view: routes.includes(path) ? path : '404', params: new URLSearchParams(qs || '') };
+    };
+    const enter = (view: HTMLElement, first: boolean) => {
+      if (reduce) return;
+      if (view.dataset.view === 'home') {
+        gsap.fromTo(
+          $$('[data-hl]', view),
+          { yPercent: 105 },
+          { yPercent: 0, duration: 0.85, ease: 'power4.out', stagger: 0.08, delay: first ? 0.1 : 0, clearProps: 'transform' }
+        );
+        const needle = $<SVGGElement>('.sa-dash [data-sa-needle]', view);
+        if (needle) sweep(needle, Number(needle.dataset.deg ?? 0));
+      }
+      gsap.fromTo(
+        $$('[data-rv]', view),
+        { y: 22, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.6, ease: 'power3.out', stagger: 0.05, delay: 0.05, clearProps: 'transform,opacity' }
+      );
+    };
+    function sweep(needle: SVGGElement, deg: number) {
+      if (reduce) {
+        needle.style.transform = `rotate(${deg}deg)`;
+        return;
+      }
+      needle.classList.add('is-still');
+      needle.style.transform = 'rotate(-90deg)';
+      void needle.getBoundingClientRect();
+      needle.classList.remove('is-still');
+      window.setTimeout(() => (needle.style.transform = 'rotate(90deg)'), 350);
+      window.setTimeout(() => (needle.style.transform = `rotate(${deg}deg)`), 1000);
+    }
+    const route = (first: boolean) => {
+      const r = parse();
+      if (!r) return;
+      setMenu(false);
+      const changed = r.view !== current;
+      current = r.view;
+      views.forEach((v) => (v.hidden = v.dataset.view !== r.view));
+      $$('[data-sa-nav]').forEach((a) => {
+        if (a.dataset.saNav === r.view) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      });
+      if (r.view === 'services') {
+        const c = r.params.get('c');
+        if (c && (classes as string[]).includes(c)) setClass(c as CarClass);
+      }
+      if (r.view === 'book') {
+        const s = r.params.get('s');
+        if (s && serviceById(s)) preselectService(s);
+      }
+      let focusTarget: HTMLElement | null = null;
+      if (r.view === 'track') {
+        const code = r.params.get('code');
+        const job = code ? jobByCode(code) : undefined;
+        if (job) {
+          if (codeIn) codeIn.value = job.code;
+          if (p3In) p3In.value = job.phone3;
+          focusTarget = openJob(job, false);
+        } else {
+          const b = code ? bookingByCode(code) : undefined;
+          if (b && codeIn) codeIn.value = b.code;
+          if (lookup?.hidden) {
+            $$('[data-sa-job]').forEach((a) => (a.hidden = true));
+            if (mybook) mybook.hidden = true;
+            mineOpen = null;
+            lookup.hidden = false;
+            if (mine) mine.hidden = false;
+            renderMineList();
+            setMsg('');
+            syncLast();
+          }
+        }
+      }
+      if (!first) window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      const view = views.find((v) => v.dataset.view === r.view);
+      if (view && (changed || first)) {
+        enter(view, first);
+        if (!first) (focusTarget ?? view.querySelector<HTMLElement>('h1'))?.focus({ preventScroll: true });
+      }
+    };
+
+    /* ---------- services: class switcher ---------- */
+    const classBtns = $$<HTMLButtonElement>('[data-sa-class]');
+    let svcClass: CarClass = store.get<CarClass>('class', 'mid');
+    if (!(classes as string[]).includes(svcClass)) svcClass = 'mid';
+    function setClass(c: CarClass, animate = false) {
+      svcClass = c;
+      store.set('class', c);
+      classBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.saClass === c)));
+      $$('[data-sa-svc]').forEach((row) => {
+        const priceEl = $('[data-sa-price]', row);
+        if (!priceEl) return;
+        const v = priceEl.dataset[c] ?? '';
+        const na = v === '';
+        priceEl.textContent = na ? '—' : v;
+        const curEl = $('[data-sa-cur]', row);
+        const naEl = $('[data-sa-na]', row);
+        if (curEl) curEl.hidden = na;
+        if (naEl) naEl.hidden = !na;
+        row.classList.toggle('is-na', na);
+        const book = $<HTMLAnchorElement>('[data-sa-svc-book]', row);
+        if (book) {
+          book.setAttribute('aria-disabled', String(na));
+          book.tabIndex = na ? -1 : 0;
+        }
+        if (animate && !reduce && !na) gsap.fromTo(priceEl, { y: -8, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: 'power2.out', clearProps: 'transform,opacity' });
+      });
+      updateOdo();
+    }
+    classBtns.forEach((b) => b.addEventListener('click', () => setClass(b.dataset.saClass as CarClass, true)));
+    $$<HTMLAnchorElement>('[data-sa-svc-book]').forEach((a) =>
+      a.addEventListener('click', (e) => {
+        if (a.getAttribute('aria-disabled') === 'true') e.preventDefault();
+      })
+    );
+
+    /* odometer planner */
+    const odoIn = $<HTMLInputElement>('[data-sa-odo]');
+    const odoDigits = $$('[data-sa-odo-digits] span');
+    function updateOdo() {
+      if (!odoIn) return;
+      const km = Number(odoIn.value);
+      const digits = String(km).padStart(6, '0').split('');
+      odoDigits.forEach((d, i) => (d.textContent = digits[i] ?? '0'));
+      odoIn.setAttribute('aria-valuetext', `${km.toLocaleString('en-US')} ${t.common.km}`);
+      const nx = nextService(km);
+      const svc = serviceById(nx.id);
+      const at = $('[data-sa-odo-at]');
+      const name = $('[data-sa-odo-svc]');
+      const price = $('[data-sa-odo-price]');
+      const book = $<HTMLAnchorElement>('[data-sa-odo-book]');
+      if (at) at.textContent = `${nx.at.toLocaleString('en-US')} ${t.common.km}`;
+      if (name) name.textContent = t.services[nx.id].name;
+      if (price) price.textContent = String(svc?.price[svcClass] ?? '—');
+      if (book) book.href = `#/book?s=${nx.id}`;
+    }
+    odoIn?.addEventListener('input', updateOdo);
+    setClass(svcClass);
+
+    /* ---------- booking ---------- */
+    const form = $<HTMLFormElement>('[data-sa-book]');
+    const makeSel = $<HTMLSelectElement>('#sa-make');
+    const modelSel = $<HTMLSelectElement>('#sa-model');
+    const yearSel = $<HTMLSelectElement>('#sa-year');
+    const dateIn = $<HTMLInputElement>('#sa-date');
+    let pendingService: string | null = null;
+    const bookClass = (): CarClass | null => {
+      if (!makeSel?.value || !modelSel?.value) return null;
+      return modelOf(makeSel.value, modelSel.value)?.cls ?? null;
+    };
+    const fillModels = (makeId: string, keep = '') => {
+      if (!modelSel) return;
+      modelSel.innerHTML = '';
+      const mk = makes.find((m) => m.id === makeId);
+      const first = document.createElement('option');
+      first.value = '';
+      first.textContent = mk ? B.choose : B.chooseMakeFirst;
+      modelSel.append(first);
+      mk?.models.forEach((m) => {
+        const o = document.createElement('option');
+        o.value = m.id;
+        o.textContent = `${m.name} · ${m.engine}`;
+        modelSel.append(o);
+      });
+      modelSel.disabled = !mk;
+      if (keep && mk?.models.some((m) => m.id === keep)) modelSel.value = keep;
+    };
+    function preselectService(id: string) {
+      const box = form?.querySelector<HTMLInputElement>(`input[name="svc"][value="${id}"]`);
+      if (!box) return;
+      if (box.disabled) {
+        pendingService = id;
+        return;
+      }
+      box.checked = true;
+      syncBook();
+    }
+    const checked = (name: string) => form?.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value ?? '';
+    const selectedServices = () =>
+      Array.from(form?.querySelectorAll<HTMLInputElement>('input[name="svc"]:checked') ?? []).map((i) => i.value);
+
+    function syncBook() {
+      if (!form) return;
+      const cls = bookClass();
+      const classOut = $('[data-sa-classout]');
+      if (classOut) {
+        const m = makeSel && modelSel ? modelOf(makeSel.value, modelSel.value) : undefined;
+        classOut.textContent = cls && m ? `${t.classes[cls]} · ${t.classes.hint[cls]} (${m.engine})` : B.classNone;
+      }
+      $$('[data-sa-opt]', form).forEach((lab) => {
+        const id = lab.dataset.saOpt as string;
+        const svc = serviceById(id);
+        const input = $<HTMLInputElement>('input', lab);
+        const priceEl = $('[data-sa-oprice]', lab);
+        if (!svc || !input || !priceEl) return;
+        if (cls) {
+          const p = svc.price[cls];
+          input.disabled = p === null;
+          if (p === null) input.checked = false;
+          priceEl.textContent = p === null ? t.common.na : `${p} ${cur}`;
+        } else {
+          input.disabled = false;
+          const min = Math.min(...Object.values(svc.price).filter((v): v is number => v !== null));
+          priceEl.textContent = `${t.common.from} ${min} ${cur}`;
+        }
+        lab.classList.toggle('is-disabled', input.disabled);
+        lab.classList.toggle('is-on', input.checked);
+      });
+      if (pendingService && cls) {
+        const box = form.querySelector<HTMLInputElement>(`input[name="svc"][value="${pendingService}"]`);
+        if (box && !box.disabled) {
+          box.checked = true;
+          box.closest('label')?.classList.add('is-on');
+        }
+        pendingService = null;
+      }
+      // pickup fields
+      const pickUs = checked('pickup') === 'us';
+      const pf = $('[data-sa-pickup-fields]', form);
+      if (pf) pf.hidden = !pickUs;
+      $$('.sa-pick', form).forEach((l) => l.classList.toggle('is-on', !!$<HTMLInputElement>('input', l)?.checked));
+      $$('.sa-slot', form).forEach((l) => l.classList.toggle('is-on', !!$<HTMLInputElement>('input', l)?.checked));
+      // summary
+      const ids = selectedServices();
+      const lines = ids.map((id) => {
+        const svc = serviceById(id);
+        const p = cls && svc ? svc.price[cls] : null;
+        return { id, p };
+      });
+      const sub = lines.reduce((a, l) => a + (l.p ?? 0), 0);
+      const del = pickUs ? (sub >= DELIVERY_FREE_FROM ? 0 : DELIVERY_FEE) : 0;
+      const sCar = $('[data-sa-s-car]');
+      if (sCar) {
+        const mk = makes.find((m) => m.id === makeSel?.value);
+        const md = makeSel && modelSel ? modelOf(makeSel.value, modelSel.value) : undefined;
+        sCar.textContent = mk ? [mk.name[lang], md?.name ?? '', yearSel?.value ?? ''].filter(Boolean).join(' ') : B.sumNone;
+      }
+      const sList = $('[data-sa-s-svcs]');
+      if (sList) {
+        sList.innerHTML = '';
+        if (!lines.length) {
+          const li = document.createElement('li');
+          li.textContent = B.sumNone;
+          sList.append(li);
+        }
+        lines.forEach((l) => {
+          const li = document.createElement('li');
+          const n = document.createElement('span');
+          n.textContent = t.services[l.id as keyof typeof t.services].name;
+          const p = document.createElement('b');
+          p.dir = 'ltr';
+          p.textContent = l.p === null ? '—' : `${l.p}`;
+          li.append(n, p);
+          sList.append(li);
+        });
+      }
+      const sWhen = $('[data-sa-s-when]');
+      if (sWhen) {
+        const d = dateIn?.value;
+        const tm = checked('time');
+        if (d) {
+          const dt = new Date(`${d}T12:00:00`);
+          const ds = dt.toLocaleDateString(lang === 'ar' ? 'ar-JO' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', numberingSystem: 'latn' } as Intl.DateTimeFormatOptions);
+          sWhen.textContent = tm ? `${ds} · ${tm}` : ds;
+        } else sWhen.textContent = tm || B.sumNone;
+      }
+      const sPick = $('[data-sa-s-pick]');
+      if (sPick) {
+        const area = $<HTMLSelectElement>('#sa-area')?.value;
+        sPick.textContent = pickUs ? `${B.pickupUs}${area ? ` · ${area}` : ''}` : B.pickupSelf;
+      }
+      const subEl = $('[data-sa-s-sub]');
+      const delEl = $('[data-sa-s-del]');
+      const totEl = $('[data-sa-s-total]');
+      if (subEl) subEl.textContent = money(sub);
+      if (delEl) delEl.textContent = !pickUs ? '—' : del === 0 ? B.free : `${del} ${cur}`;
+      if (totEl) {
+        const prev = totEl.textContent;
+        totEl.textContent = money(sub + del);
+        if (prev !== totEl.textContent && !reduce) gsap.fromTo(totEl, { y: -6, opacity: 0.2 }, { y: 0, opacity: 1, duration: 0.3, clearProps: 'transform,opacity' });
+      }
+      return { cls, lines, sub, del, pickUs };
+    }
+
+    if (form && makeSel && modelSel && yearSel && dateIn) {
+      const today = amman().iso;
+      dateIn.min = today;
+      const saved = store.get<{ make?: string; model?: string; year?: string; name?: string; phone?: string }>('car', {});
+      if (saved.make && makes.some((m) => m.id === saved.make)) {
+        makeSel.value = saved.make;
+        fillModels(saved.make, saved.model);
+        if (saved.year) yearSel.value = saved.year;
+      }
+      const nameIn = $<HTMLInputElement>('#sa-name', form);
+      const phoneIn = $<HTMLInputElement>('#sa-phone', form);
+      if (saved.name && nameIn) nameIn.value = saved.name;
+      if (saved.phone && phoneIn) phoneIn.value = saved.phone;
+
+      makeSel.addEventListener('change', () => {
+        fillModels(makeSel.value);
+        setErr('make', '');
+      });
+      const setErr = (key: string, msg: string) => {
+        const el = $(`[data-sa-err="${key}"]`, form);
+        if (el) {
+          el.textContent = msg;
+          el.hidden = !msg;
+        }
+        const field = form.querySelector<HTMLElement>(`[name="${key}"]`);
+        if (field && (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) && field.type !== 'radio' && field.type !== 'checkbox') {
+          field.setAttribute('aria-invalid', String(!!msg));
+        }
+        el?.closest('fieldset, .sa-field')?.classList.toggle('is-invalid', !!msg);
+      };
+      form.addEventListener('change', (e) => {
+        const tg = e.target as HTMLInputElement;
+        if (tg.name === 'svc') setErr('services', '');
+        else if (tg.name) setErr(tg.name, '');
+        syncBook();
+      });
+      form.addEventListener('input', (e) => {
+        const tg = e.target as HTMLInputElement;
+        if (tg.name && tg.type !== 'radio' && tg.type !== 'checkbox') setErr(tg.name, '');
+        const sum = $('[data-sa-errsum]', form);
+        if (sum) sum.hidden = true;
+      });
+      const normPhone = (v: string) => toLatin(v).replace(/[\s\-().]/g, '');
+      const phoneOk = (v: string) => /^(?:\+962|00962|962|0)?7[789]\d{7}$/.test(normPhone(v));
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const st = syncBook();
+        if (!st) return;
+        const errs: [string, string, HTMLElement | null][] = [];
+        if (!makeSel.value) errs.push(['make', B.errors.make, makeSel]);
+        else if (!modelSel.value) errs.push(['model', B.errors.model, modelSel]);
+        if (!yearSel.value) errs.push(['year', B.errors.year, yearSel]);
+        if (!st.lines.length) errs.push(['services', B.errors.services, form.querySelector<HTMLElement>('input[name="svc"]:not(:disabled)')]);
+        const d = dateIn.value;
+        if (!d) errs.push(['date', B.errors.date, dateIn]);
+        else if (d < today) errs.push(['date', B.errors.past, dateIn]);
+        else if (new Date(`${d}T12:00:00`).getDay() === 5) errs.push(['date', B.errors.friday, dateIn]);
+        if (!checked('time')) errs.push(['time', B.errors.time, form.querySelector<HTMLElement>('input[name="time"]')]);
+        const areaSel = $<HTMLSelectElement>('#sa-area', form);
+        const addrIn = $<HTMLInputElement>('#sa-addr', form);
+        if (st.pickUs) {
+          if (!areaSel?.value) errs.push(['area', B.errors.area, areaSel]);
+          if ((addrIn?.value.trim().length ?? 0) < 4) errs.push(['address', B.errors.address, addrIn]);
+        }
+        if ((nameIn?.value.trim().length ?? 0) < 2) errs.push(['name', B.errors.name, nameIn]);
+        if (!phoneOk(phoneIn?.value ?? '')) errs.push(['phone', B.errors.phone, phoneIn]);
+        ['make', 'model', 'year', 'services', 'date', 'time', 'area', 'address', 'name', 'phone'].forEach((k) =>
+          setErr(k, errs.find((x) => x[0] === k)?.[1] ?? '')
+        );
+        const sum = $('[data-sa-errsum]', form);
+        if (errs.length) {
+          if (sum) {
+            sum.textContent = B.errors.summary;
+            sum.hidden = false;
+          }
+          errs[0][2]?.focus();
+          return;
+        }
+        if (sum) sum.hidden = true;
+        store.set('car', { make: makeSel.value, model: modelSel.value, year: yearSel.value, name: nameIn?.value.trim(), phone: phoneIn?.value.trim() });
+        const code = newCode();
+        const carTxt = $('[data-sa-s-car]')?.textContent ?? '';
+        const whenTxt = $('[data-sa-s-when]')?.textContent ?? '';
+        const pickTxt = $('[data-sa-s-pick]')?.textContent ?? '';
+        const km = $<HTMLInputElement>('#sa-km', form)?.value.trim();
+        const notes = $<HTMLInputElement>('#sa-notes', form)?.value.trim();
+        const totalTxt = `${money(st.sub + st.del)} ${cur}`;
+        const svcNames = st.lines.map((l) => t.services[l.id as keyof typeof t.services].name);
+        const pv = [
+          B.previewHead,
+          `${B.previewCode}: ${code}`,
+          '',
+          `${B.sumCar}: ${carTxt}${st.cls ? ` (${t.classes[st.cls]})` : ''}`,
+          km ? `${TR.odo}: ${km} ${t.common.km}` : null,
+          `${B.sumServices}:`,
+          ...st.lines.map((l) => `  • ${t.services[l.id as keyof typeof t.services].name} — ${l.p} ${cur}`),
+          `${B.sumWhen}: ${whenTxt}`,
+          `${B.sumPickup}: ${pickTxt}${st.pickUs ? ` — ${addrIn?.value.trim()}` : ''}`,
+          st.pickUs ? `${B.delivery}: ${st.del === 0 ? B.free : `${st.del} ${cur}`}` : null,
+          notes ? `${B.notesShort}: ${notes}` : null,
+          '',
+          `${B.name}: ${nameIn?.value.trim()}`,
+          `${B.phone}: ${phoneIn?.value.trim()}`,
+          '',
+          `${B.total}: ${totalTxt} (${t.common.inclVat})`,
+          B.previewTrack,
+        ]
+          .filter((x): x is string => x !== null)
+          .join('\n');
+        const submitBtn = form.querySelector<HTMLButtonElement>('.sa-form__submit');
+        const btnLabel = submitBtn?.firstChild?.nodeType === Node.TEXT_NODE ? (submitBtn.firstChild as Text) : null;
+        const finish = () => {
+          store.set('bookings', [
+            ...bookings(),
+            { code, at: Date.now(), phone3: normPhone(phoneIn?.value ?? '').slice(-3), car: carTxt, when: whenTxt, total: totalTxt, services: svcNames },
+          ]);
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.removeAttribute('aria-busy');
+          }
+          if (btnLabel) btnLabel.textContent = B.submit;
+          renderMineList();
+          const saved = fill(B.saved, { code });
+          say(saved);
+          notice(B.noticeTitle, `${saved} ${B.noticeBody}`, pv);
+        };
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.setAttribute('aria-busy', 'true');
+        }
+        if (btnLabel) btnLabel.textContent = B.sending;
+        window.setTimeout(finish, reduce ? 0 : 700);
+      });
+      syncBook();
+    }
+
+    /* ---------- tracker ---------- */
+    const lookup = $('[data-sa-lookup]');
+    const lookupForm = $<HTMLFormElement>('[data-sa-lookup-form]');
+    const codeIn = $<HTMLInputElement>('#sa-code');
+    const p3In = $<HTMLInputElement>('#sa-p3');
+    const msg = $('[data-sa-lookup-msg]');
+    const lastBtn = $<HTMLButtonElement>('[data-sa-last]');
+    type JobState = { d: Record<string, 'approved' | 'declined'>; sent: boolean; sentAt?: string };
+    const jobState = (code: string): JobState => {
+      const s = store.get<Partial<JobState>>(`job:${code}`, {});
+      return { d: s.d && typeof s.d === 'object' ? s.d : {}, sent: !!s.sent, sentAt: s.sentAt };
+    };
+    /* saved bookings (this device only) */
+    type Booking = { code: string; at: number; phone3: string; car: string; when: string; total: string; services: string[] };
+    const bookings = (): Booking[] => {
+      const v = store.get<unknown>('bookings', []);
+      return Array.isArray(v) ? (v as Booking[]).filter((b) => b && typeof b.code === 'string' && typeof b.at === 'number') : [];
+    };
+    const bookingByCode = (code: string) => bookings().find((b) => b.code === code);
+    const newCode = () => {
+      const taken = new Set<string>([...jobs.map((j) => j.code), ...bookings().map((b) => b.code)]);
+      let c = '';
+      do c = `SA-${1000 + Math.floor(Math.random() * 9000)}`;
+      while (taken.has(c));
+      return c;
+    };
+    /* demo clock: one workshop step every 2 minutes from the booking time */
+    const STEP_MS = 2 * 60 * 1000;
+    const stepFor = (b: Booking, now = Date.now()) => Math.min(5, Math.max(0, Math.floor((now - b.at) / STEP_MS)));
+    const hmOf = (ms: number) => new Date(ms).toLocaleTimeString('en-GB', { timeZone: 'Asia/Amman', hour: '2-digit', minute: '2-digit', hour12: false });
+    const carName = (j: Job) => `${makes.find((m) => m.id === j.make)?.name[lang] ?? ''} ${modelOf(j.make, j.model)?.name ?? ''} ${j.year}`;
+    const effStep = (j: Job) => (j.step === 2 && jobState(j.code).sent ? 3 : j.step);
+    const setMsg = (text: string, kind: 'err' | 'ok' | '' = '') => {
+      if (!msg) return;
+      msg.textContent = text;
+      msg.dataset.kind = kind;
+    };
+    const syncLast = () => {
+      const last = store.get<string>('last', '');
+      const j = last ? jobByCode(last) : undefined;
+      if (lastBtn) {
+        lastBtn.hidden = !j;
+        const tx = $('[data-sa-last-t]', lastBtn);
+        if (tx && j) tx.textContent = fill(TR.lastJob, { code: j.code });
+      }
+    };
+
+    function renderJob(j: Job) {
+      const art = $(`[data-sa-job="${j.code}"]`);
+      if (!art) return;
+      const st = jobState(j.code);
+      const step = effStep(j);
+      const stepTimes = [...j.times];
+      if (step === 3 && j.step === 2) stepTimes[3] = st.sentAt ?? '';
+      // pill + status
+      const pill = $('[data-sa-jpill]', art);
+      if (pill) {
+        pill.dataset.step = String(step);
+        pill.textContent = t.steps[steps[step]];
+      }
+      const jst = $('[data-sa-jstatus]', art);
+      if (jst) jst.textContent = step === 3 && j.step === 2 ? `${TR.repairLive} · ${fill(TR.readyBy, { eta: t.jobs[j.code].eta })}` : t.jobs[j.code].status;
+      // timeline
+      $$('[data-sa-step]', art).forEach((li) => {
+        const i = Number(li.dataset.saStep);
+        li.classList.toggle('is-done', i < step || (i === step && step === 5));
+        li.classList.toggle('is-now', i === step && step !== 5);
+        if (i === step) li.setAttribute('aria-current', 'step');
+        else li.removeAttribute('aria-current');
+        const tm = $('[data-sa-step-time]', li);
+        if (tm) tm.textContent = i <= step ? stepTimes[i] ?? '' : '';
+        const sr = $('[data-sa-step-sr]', li);
+        if (sr) sr.textContent = i < step ? ` — ✓` : i === step ? ` — ${TR.now}` : ` — ${TR.pending}`;
+      });
+      const needle = $<SVGGElement>('.sa-tl__gauge [data-sa-needle]', art);
+      const gv = $('.sa-tl__gauge [data-sa-gauge-val]', art);
+      const deg = -90 + 180 * (step / 5);
+      if (needle) {
+        needle.dataset.deg = String(deg);
+        needle.style.transform = `rotate(${deg}deg)`;
+      }
+      if (gv) gv.textContent = `${Math.round((step / 5) * 100)}%`;
+      // extras
+      const pending = j.extras.filter((e) => !e.locked);
+      let xsum = 0;
+      let decided = 0;
+      $$('[data-sa-x]', art).forEach((li) => {
+        const id = li.dataset.saX as string;
+        const dec = st.d[id];
+        if (dec) decided++;
+        if (dec === 'approved') xsum += Number(li.dataset.price);
+        li.dataset.dec = dec ?? '';
+        $$<HTMLButtonElement>('[data-sa-dec]', li).forEach((b) => {
+          b.setAttribute('aria-pressed', String(b.dataset.saDec === dec));
+          b.disabled = st.sent;
+        });
+        const row = $(`[data-sa-xrow="${id}"]`, art);
+        if (row) row.hidden = dec !== 'approved';
+      });
+      const base = j.base.reduce((a, b) => a + b.price, 0) + j.extras.filter((e) => e.locked === 'approved').reduce((a, b) => a + b.price, 0);
+      const total = base + xsum;
+      const xs = $('[data-sa-xsum]', art);
+      const xt = $('[data-sa-xtotal]', art);
+      const tot = $('[data-sa-total]', art);
+      const vat = $('[data-sa-vat]', art);
+      if (xs) xs.textContent = money(xsum);
+      if (xt) xt.textContent = money(total);
+      if (tot) {
+        const prev = tot.textContent;
+        tot.textContent = money(total);
+        if (prev !== tot.textContent && !reduce) gsap.fromTo(tot, { scale: 1.25, color: '#d7261e' }, { scale: 1, color: '', duration: 0.45, ease: 'back.out(2)', clearProps: 'transform,color' });
+      }
+      if (vat) vat.textContent = fill(TR.vatNote, { vat: (total - total / (1 + VAT)).toFixed(2) });
+      const left = $('[data-sa-left]', art);
+      if (left) left.textContent = st.sent ? TR.sentNote : decided === pending.length ? TR.allDecided : fill(TR.undecided, { n: pending.length - decided, total: pending.length });
+      const send = $<HTMLButtonElement>('[data-sa-send]', art);
+      if (send) {
+        send.disabled = st.sent || decided < pending.length;
+        send.hidden = st.sent;
+      }
+      const sentPill = $('[data-sa-sent-pill]', art);
+      if (sentPill) sentPill.hidden = !st.sent;
+      $('[data-sa-extra]', art)?.classList.toggle('is-sent', st.sent);
+      const sentNote = $('[data-sa-sentnote]', art);
+      if (sentNote) {
+        sentNote.hidden = !st.sent;
+        const tt = $('[data-sa-sentnote-t]', sentNote);
+        if (tt) tt.textContent = st.sentAt ?? '';
+      }
+      const pay = $<HTMLButtonElement>('[data-sa-pay]', art);
+      if (pay) pay.textContent = fill(TR.payBtn, { total: money(total) });
+      const chipPill = $(`[data-sa-demo="${j.code}"] .sa-pill`);
+      if (chipPill) {
+        chipPill.dataset.step = String(step);
+        chipPill.textContent = step === 3 && j.step === 2 ? TR.demoStatus['SA-3307'] : TR.demoStatus[j.code];
+      }
+      return { total, xsum };
+    }
+
+    function openJob(j: Job, announce = true): HTMLElement | null {
+      const art = $<HTMLElement>(`[data-sa-job="${j.code}"]`);
+      if (!art) return null;
+      $$('[data-sa-job]').forEach((a) => (a.hidden = a !== art));
+      if (lookup) lookup.hidden = true;
+      if (mine) mine.hidden = true;
+      if (mybook) mybook.hidden = true;
+      mineOpen = null;
+      store.set('last', j.code);
+      renderJob(j);
+      const tn = $<SVGGElement>('.sa-tl__gauge [data-sa-needle]', art);
+      if (tn) sweep(tn, Number(tn.dataset.deg ?? 0));
+      const step = effStep(j);
+      const text = fill(TR.found, { code: j.code, car: carName(j), status: t.steps[steps[step]] });
+      if (announce) say(text);
+      const newHash = `#/track?code=${j.code}`;
+      if (location.hash !== newHash) history.replaceState(null, '', newHash);
+      if (!reduce) {
+        gsap.fromTo(
+          $$('.sa-panel, .sa-job__bar', art),
+          { y: 18, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.5, stagger: 0.05, ease: 'power3.out', clearProps: 'transform,opacity' }
+        );
+        $$<SVGGElement>('.sa-carcard .sa-car__wheel', art).forEach((w) =>
+          gsap.fromTo(w, { rotate: -360, transformOrigin: '50% 50%' }, { rotate: 0, duration: 1, ease: 'power3.out' })
+        );
+      }
+      return art;
+    }
+
+    function closeJob() {
+      $$('[data-sa-job]').forEach((a) => (a.hidden = true));
+      if (mybook) mybook.hidden = true;
+      mineOpen = null;
+      if (mine) mine.hidden = false;
+      renderMineList();
+      if (lookup) lookup.hidden = false;
+      setMsg('');
+      syncLast();
+      if (location.hash.startsWith('#/track?')) history.replaceState(null, '', '#/track');
+      codeIn?.focus();
+    }
+
+    /* saved bookings: list on the tracker and a live status card */
+    const mine = $('[data-sa-mine]');
+    const mineChips = $('[data-sa-mine-chips]');
+    const mineNone = $('[data-sa-mine-none]');
+    const mybook = $<HTMLElement>('[data-sa-mybook]');
+    const mybookBack = $<HTMLButtonElement>('[data-sa-mybook-back]');
+    let mineOpen: string | null = null;
+    function renderMineList() {
+      if (!mineChips) return;
+      const list = bookings().slice().reverse();
+      mineChips.innerHTML = '';
+      if (mineNone) mineNone.hidden = list.length > 0;
+      list.forEach((b) => {
+        const step = stepFor(b);
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sa-chip';
+        const code = document.createElement('span');
+        code.className = 'sa-code';
+        code.dir = 'ltr';
+        code.textContent = b.code;
+        const car = document.createElement('span');
+        car.className = 'sa-chip__car';
+        car.textContent = b.car;
+        const pill = document.createElement('span');
+        pill.className = 'sa-pill';
+        pill.dataset.step = String(step);
+        pill.textContent = t.steps[steps[step]];
+        btn.append(code, car, pill);
+        btn.addEventListener('click', () => {
+          if (codeIn) codeIn.value = b.code;
+          if (p3In) p3In.value = '';
+          setMsg(TR.mineFill, 'ok');
+          p3In?.focus();
+        });
+        li.append(btn);
+        mineChips.append(li);
+      });
+    }
+    function renderMine(b: Booking) {
+      if (!mybook) return;
+      const now = Date.now();
+      const step = stepFor(b, now);
+      const set = (sel: string, text: string) => {
+        const el = $(sel, mybook);
+        if (el) el.textContent = text;
+      };
+      set('[data-sa-mybook-code]', b.code);
+      set('[data-sa-mybook-car]', b.car);
+      set('[data-sa-mybook-when]', b.when);
+      set('[data-sa-mybook-total]', b.total);
+      set('[data-sa-mybook-updated]', fill(TR.mineUpdated, { time: hmOf(now) }));
+      const pill = $('[data-sa-mybook-pill]', mybook);
+      if (pill) {
+        pill.dataset.step = String(step);
+        pill.textContent = t.steps[steps[step]];
+      }
+      set('[data-sa-mybook-status]', step === 5 ? TR.mineDone : TR.mineStatus);
+      $$('[data-sa-step]', mybook).forEach((li) => {
+        const i = Number(li.dataset.saStep);
+        li.classList.toggle('is-done', i < step || (i === step && step === 5));
+        li.classList.toggle('is-now', i === step && step !== 5);
+        if (i === step) li.setAttribute('aria-current', 'step');
+        else li.removeAttribute('aria-current');
+        const tm = $('[data-sa-step-time]', li);
+        if (tm) tm.textContent = i <= step ? hmOf(b.at + i * STEP_MS) : '';
+        const sr = $('[data-sa-step-sr]', li);
+        if (sr) sr.textContent = i < step ? ' — ✓' : i === step ? ` — ${TR.now}` : ` — ${TR.pending}`;
+      });
+    }
+    function openMine(b: Booking, announce = true): HTMLElement | null {
+      if (!mybook) return null;
+      $$('[data-sa-job]').forEach((a) => (a.hidden = true));
+      if (lookup) lookup.hidden = true;
+      if (mine) mine.hidden = true;
+      mineOpen = b.code;
+      renderMine(b);
+      mybook.hidden = false;
+      if (announce) say(fill(TR.mineFound, { code: b.code, status: t.steps[steps[stepFor(b)]] }));
+      const newHash = `#/track?code=${b.code}`;
+      if (location.hash !== newHash) history.replaceState(null, '', newHash);
+      if (!reduce) gsap.fromTo($$('.sa-panel', mybook), { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, stagger: 0.05, ease: 'power3.out', clearProps: 'transform,opacity' });
+      return mybook;
+    }
+    function closeMine() {
+      mineOpen = null;
+      if (mybook) mybook.hidden = true;
+      if (lookup) lookup.hidden = false;
+      if (mine) mine.hidden = false;
+      renderMineList();
+      setMsg('');
+      if (location.hash.startsWith('#/track?')) history.replaceState(null, '', '#/track');
+    }
+    mybookBack?.addEventListener('click', () => {
+      closeMine();
+      codeIn?.focus();
+    });
+    window.setInterval(() => {
+      const b = mineOpen ? bookingByCode(mineOpen) : undefined;
+      if (b) renderMine(b);
+    }, 15000);
+
+    const tryLookup = () => {
+      if (!codeIn || !p3In) return;
+      let code = toLatin(codeIn.value).trim().toUpperCase().replace(/\s+/g, '');
+      if (/^\d{4}$/.test(code)) code = `SA-${code}`;
+      if (/^SA\d{4}$/.test(code)) code = `SA-${code.slice(2)}`;
+      codeIn.value = code;
+      const p3 = toLatin(p3In.value).trim();
+      codeIn.setAttribute('aria-invalid', 'false');
+      p3In.setAttribute('aria-invalid', 'false');
+      if (!/^SA-\d{4}$/.test(code)) {
+        setMsg(TR.badCode, 'err');
+        codeIn.setAttribute('aria-invalid', 'true');
+        codeIn.focus();
+        return;
+      }
+      if (!/^\d{3}$/.test(p3)) {
+        setMsg(TR.badPhone, 'err');
+        p3In.setAttribute('aria-invalid', 'true');
+        p3In.focus();
+        return;
+      }
+      setMsg(fill(TR.searching, { code }));
+      const job = jobByCode(code);
+      window.setTimeout(() => {
+        const b = job ? undefined : bookingByCode(code);
+        if (!job && !b) {
+          setMsg(fill(TR.notFound, { code }), 'err');
+          codeIn.setAttribute('aria-invalid', 'true');
+          codeIn.focus();
+          return;
+        }
+        const phoneOf = job ? job.phone3 : b?.phone3;
+        if (phoneOf !== p3) {
+          setMsg(TR.mismatch, 'err');
+          p3In.setAttribute('aria-invalid', 'true');
+          p3In.focus();
+          return;
+        }
+        setMsg('');
+        const art = job ? openJob(job) : openMine(b as Booking);
+        art?.focus({ preventScroll: true });
+        art?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      }, reduce ? 0 : 450);
+    };
+    lookupForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      tryLookup();
+    });
+    [codeIn, p3In].forEach((el) => el?.addEventListener('input', () => setMsg('')));
+    $$<HTMLButtonElement>('[data-sa-demo]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const j = jobByCode(b.dataset.saDemo as string);
+        if (!j || !codeIn || !p3In) return;
+        codeIn.value = j.code;
+        p3In.value = j.phone3;
+        tryLookup();
+      })
+    );
+    lastBtn?.addEventListener('click', () => {
+      const j = jobByCode(store.get<string>('last', ''));
+      if (j && codeIn && p3In) {
+        codeIn.value = j.code;
+        p3In.value = j.phone3;
+        tryLookup();
+      }
+    });
+    $$('[data-sa-switch]').forEach((b) => b.addEventListener('click', closeJob));
+
+    jobs.forEach((j) => {
+      const art = $(`[data-sa-job="${j.code}"]`);
+      if (!art) return;
+      $$<HTMLButtonElement>('[data-sa-dec]', art).forEach((b) =>
+        b.addEventListener('click', () => {
+          const li = b.closest<HTMLElement>('[data-sa-x]');
+          if (!li) return;
+          const st = jobState(j.code);
+          if (st.sent) return;
+          const id = li.dataset.saX as string;
+          const dec = b.dataset.saDec as 'approved' | 'declined';
+          if (st.d[id] === dec) delete st.d[id];
+          else st.d[id] = dec;
+          store.set(`job:${j.code}`, st);
+          const r = renderJob(j);
+          const name = t.items[id as keyof typeof t.items].name;
+          const stateTxt = st.d[id] === 'approved' ? TR.approved : st.d[id] === 'declined' ? TR.declined : TR.pending;
+          if (r) say(`${name}: ${stateTxt}. ${TR.newTotal}: ${money(r.total)} ${cur}`);
+        })
+      );
+      $('[data-sa-send]', art)?.addEventListener('click', () => {
+        const st = jobState(j.code);
+        st.sent = true;
+        st.sentAt = amman().hm;
+        store.set(`job:${j.code}`, st);
+        const r = renderJob(j);
+        const pending = j.extras.filter((e) => !e.locked);
+        const lines = pending.map((e) => `${st.d[e.id] === 'approved' ? '✓' : '✕'} ${t.items[e.id].name} — ${e.price} ${cur}`);
+        notice(
+          TR.sentTitle,
+          TR.sentBody,
+          [`${j.code} · ${carName(j)}`, '', ...lines, '', `${TR.newTotal}: ${money(r?.total ?? 0)} ${cur}`].join('\n')
+        );
+        say(TR.sentNote);
+      });
+      $('[data-sa-reset]', art)?.addEventListener('click', () => {
+        store.del(`job:${j.code}`);
+        renderJob(j);
+        say(TR.resetDone);
+        $<HTMLButtonElement>('[data-sa-dec]', art)?.focus();
+      });
+      $('[data-sa-pay]', art)?.addEventListener('click', () => {
+        const method = art.querySelector<HTMLInputElement>(`input[name="pay-${j.code}"]:checked`)?.value ?? 'counter';
+        const label = method === 'cliq' ? `${TR.payCliq} — ${TR.payCliqD}` : method === 'card' ? TR.payCard : TR.payCounter;
+        const total = renderJob(j)?.total ?? 0;
+        notice(TR.payTitleDone, TR.payBody, `${j.code} · ${carName(j)}\n${label}\n${TR.total}: ${money(total)} ${cur}`);
+      });
+      $('[data-sa-invoice]', art)?.addEventListener('click', () => {
+        const total = renderJob(j)?.total ?? 0;
+        const lines = [
+          ...j.base.map((b) => `${t.items[b.id].name} — ${b.price} ${cur}`),
+          ...j.extras.filter((e) => e.locked === 'approved').map((e) => `${t.items[e.id].name} — ${e.price} ${cur}`),
+        ];
+        notice(
+          TR.invoiceTitle,
+          TR.invoiceBody,
+          [
+            `${t.brand} · sarhanauto.jo`,
+            `${j.code} · ${carName(j)} · ${j.plate}`,
+            '',
+            ...lines,
+            '',
+            `${TR.total}: ${money(total)} ${cur}`,
+            fill(TR.vatNote, { vat: (total - total / (1 + VAT)).toFixed(2) }),
+            TR.warrantyLine,
+          ].join('\n')
+        );
+      });
+      $('[data-sa-deliver]', art)?.addEventListener('click', () => notice(TR.deliverTitle, TR.deliverBody));
+    });
+    jobs.forEach((j) => renderJob(j));
+    syncLast();
+    renderMineList();
+
+    /* ---------- boot ---------- */
+    window.addEventListener('hashchange', () => route(false));
+    route(true);
+  }
+</script>
+
+<style is:global>
+/* zero-specificity resets (global so Astro scoping cannot raise their weight) */
+  :where(.sa h1, .sa h2, .sa h3, .sa h4, .sa p, .sa ul, .sa ol, .sa dl, .sa dd, .sa figure, .sa blockquote, .sa fieldset) { margin: 0; }
+  :where(.sa ul, .sa ol) { padding: 0; list-style: none; }
+  :where(.sa a) { color: inherit; text-decoration: none; }
+  :where(.sa button) { font: inherit; color: inherit; cursor: pointer; }
+  :where(.sa img, .sa svg) { display: block; max-width: 100%; }
+  :where(.sa fieldset) { border: 0; padding: 0; min-width: 0; }
+</style>
+<style is:global>
+  /* ===== SARHAN AUTO CARE — every selector is scoped under .sa / sa- so nothing leaks into other demos ===== */
+  body:has(.sa) { margin: 0; background: #eceef0; }
+
+  .sa {
+    --paper: #eceef0;
+    --paper-2: #f5f6f7;
+    --white: #ffffff;
+    --ink: #1b2026;
+    --ink-2: #262d35;
+    --ink-3: #343c46;
+    --mute: #5a6570;
+    --mute-2: #8b959f;
+    --mute-2-ink: #5f6a74;
+    --line: #d3d8dd;
+    --line-2: #bfc6cd;
+    --red: #d7261e;
+    --red-2: #b41c15;
+    --teal: #0d7480;
+    --teal-d: #0a3a41;
+    --teal-l: #6fd3c4;
+    --amber: #f0a020;
+    --blue: #1f6fd1;
+    --green: #1d8a4b;
+    --gutter: clamp(16px, 4vw, 48px);
+    --head-h: 70px;
+    --radius: 10px;
+    --fd: 'Barlow Condensed', 'Noto Kufi Arabic', 'Arial Narrow', sans-serif;
+    --fb: 'Barlow', 'Almarai', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --fn: 'Chakra Petch', 'Barlow Condensed', ui-monospace, monospace;
+    --fdw: 700;
+    --tt: uppercase;
+    --lh-d: 0.92;
+    --dx: 1;
+    position: relative;
+    min-height: 100vh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--fb);
+    font-size: 16px;
+    line-height: 1.6;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  .sa:lang(ar) {
+    --fd: 'Noto Kufi Arabic', 'Almarai', system-ui, sans-serif;
+    --fb: 'Almarai', 'Noto Kufi Arabic', system-ui, sans-serif;
+    --fdw: 800;
+    --tt: none;
+    --lh-d: 1.3;
+    line-height: 1.8;
+  }
+  [dir='rtl'] .sa { --dx: -1; }
+  .sa :lang(ar) { letter-spacing: 0 !important; }
+
+  .sa *, .sa *::before, .sa *::after { box-sizing: border-box; }
+  .sa [hidden] { display: none !important; }
+  .sa :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; border-radius: 4px; }
+  .sa [tabindex='-1']:focus { outline: none; }
+  .sa table { border-collapse: collapse; width: 100%; }
+
+  .sa-sr {
+    position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .sa-skip {
+    position: absolute; z-index: 200; inset-inline-start: 12px; top: -80px;
+    padding: 12px 18px; background: var(--red); color: #fff; font-weight: 700; border-radius: 6px;
+  }
+  .sa-skip:focus { top: 12px; }
+  .sa-wrap { width: min(1280px, 100% - 2 * var(--gutter)); margin-inline: auto; }
+  .sa-ico { flex: none; }
+  .sa-flip { transform: scaleX(var(--dx)); transition: transform 0.2s ease; }
+  .sa-mono, .sa-code { font-family: var(--fn); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+
+  /* ---------- type ---------- */
+  .sa-kicker {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-family: var(--fn); font-size: 12.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--red);
+  }
+  .sa-kicker::before {
+    content: ''; width: 22px; height: 10px; flex: none;
+    background: repeating-linear-gradient(-45deg, currentColor 0 3px, transparent 3px 6px);
+  }
+  .sa:lang(ar) .sa-kicker { font-family: var(--fb); font-size: 14px; font-weight: 700; }
+  .sa-kicker--light { color: var(--amber); }
+  .sa-h2 {
+    font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt);
+    font-size: clamp(2rem, 4.4vw, 3.5rem); line-height: var(--lh-d); letter-spacing: 0.005em;
+    margin-top: 12px; text-wrap: balance;
+  }
+  .sa:lang(ar) .sa-h2 { font-size: clamp(1.6rem, 3.2vw, 2.5rem); }
+  .sa-h3 {
+    font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt);
+    font-size: clamp(1.5rem, 2.6vw, 2rem); line-height: 1.05;
+  }
+  .sa:lang(ar) .sa-h3 { font-size: clamp(1.25rem, 2.2vw, 1.6rem); line-height: 1.4; }
+  .sa-lede { margin-top: 16px; max-width: 60ch; color: var(--mute); font-size: clamp(1rem, 1.3vw, 1.12rem); }
+  .sa-note { margin-top: 18px; color: var(--mute); font-size: 14px; }
+
+  /* ---------- buttons ---------- */
+  .sa-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 46px; padding: 0 20px; border: 2px solid transparent; border-radius: 8px;
+    font-family: var(--fb); font-size: 15px; font-weight: 700; line-height: 1.1; text-align: center;
+    cursor: pointer; transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  .sa-btn:active { transform: translateY(1px); }
+  .sa-btn:hover .sa-flip, .sa-link:hover .sa-flip { transform: scaleX(var(--dx)) translateX(calc(3px * var(--dx))); }
+  .sa-btn--lg { min-height: 54px; padding: 0 26px; font-size: 16px; }
+  .sa-btn--sm { min-height: 40px; padding: 0 14px; font-size: 14px; }
+  .sa-btn--block { width: 100%; }
+  .sa-btn--red { background: var(--red); color: #fff; box-shadow: 0 6px 18px -8px rgba(215, 38, 30, 0.7); }
+  .sa-btn--red:hover { background: var(--red-2); }
+  .sa-btn--ink { background: var(--ink); color: #fff; }
+  .sa-btn--ink:hover { background: var(--ink-3); }
+  .sa-btn--ghost { border-color: var(--line-2); background: var(--white); color: var(--ink); }
+  .sa-btn--ghost:hover { border-color: var(--ink); }
+  .sa-btn--white { background: #fff; color: var(--red); }
+  .sa-btn--white:hover { background: var(--ink); color: #fff; }
+  .sa-btn--white:focus-visible { outline-color: #fff; }
+  .sa-btn--amber { background: var(--amber); color: var(--ink); }
+  .sa-btn--amber:hover { background: #fff; }
+  .sa-btn:disabled, .sa-btn[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+  .sa-link {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0;
+    border: 0; background: none; font-weight: 700; color: var(--red); text-decoration: underline;
+    text-decoration-thickness: 2px; text-underline-offset: 5px; cursor: pointer;
+  }
+  .sa-link:hover { color: var(--ink); }
+  .sa-iconbtn {
+    display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none;
+    border-radius: 50%; border: 2px solid var(--line-2); background: var(--white); color: var(--ink);
+  }
+  .sa-iconbtn:hover { border-color: var(--red); color: var(--red); }
+
+  /* ---------- pills ---------- */
+  .sa-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 700; line-height: 1.5; white-space: nowrap;
+    background: #e3e7eb; color: var(--ink);
+  }
+  .sa-pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .sa-pill[data-step='0'] { background: #e3e7eb; color: #47525c; }
+  .sa-pill[data-step='1'] { background: #d6eef0; color: #08606a; }
+  .sa-pill[data-step='2'] { background: #fdecc8; color: #8a5600; }
+  .sa-pill[data-step='3'] { background: #dde8fb; color: #1957a6; }
+  .sa-pill[data-step='4'] { background: #e6e0f7; color: #4d3aa0; }
+  .sa-pill[data-step='5'] { background: #d9f1e2; color: #16703c; }
+  .sa-pill--ok { background: #d9f1e2; color: #16703c; }
+  .sa-pill--no { background: #f6dcda; color: #9a1e18; }
+  .sa-pill--sent { background: var(--ink); color: #fff; }
+  .sa-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--mute-2); flex: none; }
+  .sa-dot.is-open, .sa-dot--live { background: #3ad07a; box-shadow: 0 0 0 0 rgba(58, 208, 122, 0.6); }
+  .sa.is-motion .sa-dot.is-open, .sa.is-motion .sa-dot--live { animation: sa-ping 2s infinite; }
+  @keyframes sa-ping { 70% { box-shadow: 0 0 0 7px rgba(58, 208, 122, 0); } 100% { box-shadow: 0 0 0 0 rgba(58, 208, 122, 0); } }
+  .sa-code {
+    display: inline-block; padding: 2px 8px; border-radius: 5px; background: var(--ink); color: #fff;
+    font-weight: 700; font-size: 14px;
+  }
+  .sa-code--lg { font-size: 20px; padding: 4px 12px; }
+
+  /* ---------- header ---------- */
+  .sa-head { position: sticky; top: 0; z-index: 50; background: var(--white); transition: box-shadow 0.2s ease; }
+  .sa-head.is-scrolled { box-shadow: 0 8px 24px -16px rgba(27, 32, 38, 0.45); }
+  .sa-strip { background: var(--ink); color: #c9ced4; font-size: 13px; }
+  .sa-strip__in { display: flex; align-items: center; gap: 24px; min-height: 34px; }
+  .sa-strip__in p, .sa-strip__in a { display: inline-flex; align-items: center; gap: 8px; }
+  .sa-strip__status b { color: #fff; font-weight: 700; }
+  .sa-strip__addr { margin-inline-start: auto !important; }
+  .sa-strip__tel { color: #fff; font-family: var(--fn); font-weight: 600; }
+  .sa-strip__tel:hover { color: var(--amber); }
+  .sa-head__in { display: flex; align-items: center; gap: 22px; min-height: var(--head-h); border-bottom: 1px solid var(--line); }
+  .sa-logo { display: inline-flex; align-items: center; gap: 11px; flex: none; }
+  .sa-logo--light { color: #fff; }
+  .sa-nav { margin-inline-start: auto; }
+  .sa-nav ul { display: flex; gap: 4px; }
+  .sa-nav a {
+    position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px;
+    font-weight: 600; font-size: 15px; color: var(--ink-3); border-radius: 6px;
+  }
+  .sa-nav a:hover { color: var(--ink); background: var(--paper); }
+  .sa-nav a[aria-current='page'] { color: var(--ink); }
+  .sa-nav a[aria-current='page']::after {
+    content: ''; position: absolute; inset-inline: 12px; bottom: 4px; height: 3px; background: var(--red); border-radius: 2px;
+  }
+  .sa-head__cta[aria-current='page'] { background: var(--ink); box-shadow: none; }
+  .sa-burger {
+    display: none; width: 46px; height: 46px; margin-inline-start: auto; border: 2px solid var(--line-2); border-radius: 8px; background: var(--white);
+  }
+  .sa-burger__l { display: grid; gap: 4px; width: 20px; margin: auto; }
+  .sa-burger__l i { display: block; height: 2px; background: var(--ink); border-radius: 2px; transition: transform 0.2s ease, opacity 0.2s ease; }
+  .sa.is-menu .sa-burger__l i:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+  .sa.is-menu .sa-burger__l i:nth-child(2) { opacity: 0; }
+  .sa.is-menu .sa-burger__l i:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+  .sa-menu {
+    position: absolute; inset-inline: 0; top: 100%; background: var(--white); border-bottom: 1px solid var(--line);
+    padding: 8px var(--gutter) 22px; max-height: calc(100vh - var(--head-h)); overflow-y: auto;
+    box-shadow: 0 24px 40px -24px rgba(27, 32, 38, 0.5);
+  }
+  .sa-menu ol { display: grid; }
+  .sa-menu a {
+    display: flex; align-items: center; gap: 14px; min-height: 56px; border-bottom: 1px solid var(--line);
+    font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt); font-size: 22px;
+  }
+  .sa:lang(ar) .sa-menu a { font-size: 18px; }
+  .sa-menu a .sa-ico { margin-inline-start: auto; color: var(--mute-2); }
+  .sa-menu a[aria-current='page'] { color: var(--red); }
+  .sa-menu__n { font-family: var(--fn); font-size: 13px; color: var(--mute-2-ink); }
+  .sa-menu__foot { display: grid; gap: 12px; margin-top: 18px; color: var(--mute); font-size: 14px; }
+
+  @media (max-width: 999px) {
+    .sa-nav, .sa-head__cta { display: none; }
+    .sa-burger { display: inline-grid; }
+    .sa-strip__addr { display: none !important; }
+    .sa-strip__tel { margin-inline-start: auto; }
+  }
+  @media (max-width: 420px) { .sa-strip__tel { display: none !important; } }
+
+  /* ---------- reveal ---------- */
+  .sa.is-motion [data-sr] { opacity: 0; transform: translateY(22px); transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .sa.is-motion [data-sr].is-in { opacity: 1; transform: none; }
+
+  /* ---------- gauge ---------- */
+  .sa-gauge { width: 100%; height: auto; overflow: visible; }
+  .sa-gauge__needle {
+    transform-box: view-box; transform-origin: 100px 100px;
+    transition: transform 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .sa-gauge__needle.is-still { transition: none; }
+  .sa-gauge__val { font-family: var(--fn); font-weight: 700; font-size: 26px; font-variant-numeric: tabular-nums; }
+
+  /* ---------- sections ---------- */
+  .sa-sec { padding-block: clamp(56px, 8vw, 104px) 0; }
+  .sa-sechead { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 32px; margin-bottom: 30px; }
+
+  /* ---------- hero ---------- */
+  .sa-hero {
+    position: relative; padding-block: clamp(36px, 6vw, 80px) clamp(48px, 7vw, 96px);
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(rgba(27, 32, 38, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 32, 38, 0.06) 1px, transparent 1px);
+    background-size: 32px 32px;
+    border-bottom: 1px solid var(--line);
+  }
+  .sa-hero__in { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
+  .sa-hero__title {
+    margin-top: 18px; font-family: var(--fd); font-weight: 800; text-transform: var(--tt);
+    font-size: clamp(3.2rem, 8.4vw, 7rem); line-height: 0.88; letter-spacing: -0.005em;
+  }
+  .sa:lang(ar) .sa-hero__title { font-size: clamp(2.4rem, 5.8vw, 4.6rem); line-height: 1.32; }
+  .sa-hero__l { display: block; overflow: hidden; padding-bottom: 0.04em; }
+  .sa-hero__l > span { display: inline-block; }
+  .sa-hero__l--red { color: var(--red); }
+  .sa-hero__sub { margin-top: 22px; max-width: 54ch; font-size: clamp(1.02rem, 1.4vw, 1.15rem); color: var(--ink-3); }
+  .sa-hero__ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  .sa-trust { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 28px; font-size: 14px; font-weight: 700; color: var(--ink-3); }
+  .sa-trust li { display: inline-flex; align-items: center; gap: 8px; }
+  .sa-trust .sa-ico { color: var(--teal); }
+
+  /* real photos (src/demos/photos.json); fall back to the SVG art when a slot is empty */
+  .sa-hero__in { position: relative; z-index: 1; }
+  .sa-hero__bg { position: absolute; inset-block: 0; inset-inline-end: 0; width: min(62%, 820px); z-index: 0; pointer-events: none; opacity: 0.92;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 45%); mask-image: linear-gradient(to right, transparent, #000 45%); }
+  .sa:lang(ar) .sa-hero__bg { -webkit-mask-image: linear-gradient(to left, transparent, #000 45%); mask-image: linear-gradient(to left, transparent, #000 45%); }
+  .sa-hero__bg .dp { position: absolute; inset: 0; }
+  .sa-ph { position: relative; overflow: hidden; aspect-ratio: 4 / 3; border-radius: 8px; background: var(--ink); }
+  .sa-ph--car { aspect-ratio: 16 / 10; border-radius: 12px; }
+  .sa-ph > .dp { position: absolute; inset: 0; }
+  .sa-dash__car .sa-ph--car { width: min(100%, 360px); margin-inline: auto; border-radius: 12px 12px 0 0; }
+  .sa-carcard__art .sa-ph--car { border-radius: 12px; }
+  .sa-ph__stamp { position: absolute; left: 8px; bottom: 8px; padding: 3px 7px; border-radius: 4px; background: rgba(27, 32, 38, 0.72); color: #fff; font: 700 11px/1.2 ui-monospace, monospace; letter-spacing: 0.04em; }
+  .sa-xitem__photo.sa-ph, .sa-locked__photo.sa-ph { width: 100%; height: auto; }
+  .sa-gallery .sa-ph { width: 100%; border-radius: 10px; }
+
+  .sa-dash {
+    position: relative; background: var(--white); border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+    box-shadow: 0 30px 60px -30px rgba(27, 32, 38, 0.45), 0 2px 0 rgba(27, 32, 38, 0.04);
+  }
+  .sa-dash__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: var(--ink); color: #fff; }
+  .sa-dash__live { display: inline-flex; align-items: center; gap: 8px; font-family: var(--fn); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+  .sa:lang(ar) .sa-dash__live { font-family: var(--fb); font-size: 14px; }
+  .sa-dash__bar .sa-code { background: var(--red); }
+  .sa-dash__car { padding: 18px 18px 0; background: linear-gradient(180deg, var(--paper-2), var(--white)); }
+  .sa-dash__car .sa-car { width: min(100%, 360px); margin-inline: auto; }
+  .sa-dash__id { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 6px 18px 14px; border-bottom: 1px dashed var(--line); }
+  .sa-dash__name { font-family: var(--fd); font-weight: var(--fdw); font-size: 22px; line-height: 1.1; text-transform: var(--tt); }
+  .sa:lang(ar) .sa-dash__name { font-size: 18px; }
+  .sa-dash__meta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; color: var(--mute); font-size: 13px; font-family: var(--fn); }
+  .sa-dash__meta b { color: var(--ink); }
+  .sa-dash__id .sa-plate { width: 132px; flex: none; }
+  .sa-dash__gauge { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: center; padding: 14px 18px; }
+  .sa-ministeps { display: grid; gap: 4px; font-size: 13px; }
+  .sa-ministeps li { display: flex; align-items: center; gap: 8px; color: var(--mute-2-ink); font-weight: 600; }
+  .sa-ministeps__dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; flex: none; }
+  .sa-ministeps .is-done { color: var(--teal); }
+  .sa-ministeps .is-done .sa-ministeps__dot { background: currentColor; }
+  .sa-ministeps .is-now { color: #8a5600; }
+  .sa-ministeps .is-now .sa-ministeps__dot { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 0 4px rgba(240, 160, 32, 0.25); }
+  .sa-dash__status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 0 18px 14px; font-weight: 700; font-size: 14px; }
+  .sa-dash__open {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 0 18px;
+    background: var(--red); color: #fff; font-weight: 700;
+  }
+  .sa-dash__open:hover { background: var(--red-2); }
+  .sa-dash__open:hover .sa-flip { transform: scaleX(var(--dx)) translateX(calc(4px * var(--dx))); }
+
+  /* stats */
+  .sa-odo-band { background: var(--ink); color: #fff; }
+  .sa-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sa-stat { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 6px; padding: 30px 22px; border-inline-start: 1px solid rgba(255, 255, 255, 0.12); }
+  .sa-stat:first-child { border-inline-start: 0; padding-inline-start: 0; }
+  .sa-stat dd { font-family: var(--fn); font-weight: 700; font-size: clamp(2rem, 3.6vw, 3rem); line-height: 1; font-variant-numeric: tabular-nums; text-align: start; }
+  .sa-stat dd small { font-size: 0.5em; color: var(--red); margin-inline-start: 2px; }
+  [dir='rtl'] .sa-stat dd { text-align: end; }
+  .sa-stat dt { color: #aeb5bd; font-size: 14px; max-width: 26ch; }
+
+  /* problem */
+  .sa-problem__head { max-width: 760px; }
+  .sa-pillars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 36px; }
+  .sa-pillar {
+    position: relative; padding: 28px 24px 26px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius);
+    border-top: 4px solid var(--red);
+  }
+  .sa-pillar__n { position: absolute; top: 18px; inset-inline-end: 20px; font-family: var(--fn); font-weight: 700; font-size: 14px; color: var(--mute-2-ink); }
+  .sa-pillar__ico { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; background: var(--paper); color: var(--red); }
+  .sa-pillar h3 { margin-top: 18px; font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt); font-size: 26px; line-height: 1.05; }
+  .sa:lang(ar) .sa-pillar h3 { font-size: 20px; line-height: 1.45; }
+  .sa-pillar p { margin-top: 10px; color: var(--mute); }
+
+  /* board */
+  .sa-clock { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 8px; background: var(--ink); color: var(--amber); font-family: var(--fn); font-weight: 700; font-size: 20px; }
+  .sa-board { background: var(--ink); color: #e6e9ec; border-radius: 14px; padding: 8px; }
+  .sa-board__scroll { overflow-x: auto; border-radius: 10px; }
+  .sa-board__scroll:focus-visible { outline-offset: -3px; }
+  .sa-table th, .sa-table td { padding: 14px 16px; text-align: start; white-space: nowrap; }
+  .sa-board__t thead th { font-family: var(--fn); font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #8b959f; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+  .sa:lang(ar) .sa-board__t thead th { font-family: var(--fb); font-size: 13px; }
+  .sa-board__t tbody tr { border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+  .sa-board__t tbody tr:last-child { border-bottom: 0; }
+  .sa-board__t tbody tr:hover { background: rgba(255, 255, 255, 0.04); }
+  .sa-bay { display: inline-grid; place-items: center; width: 40px; height: 32px; border-radius: 6px; background: var(--ink-3); font-family: var(--fn); font-weight: 700; color: #fff; }
+  .sa-board__car { font-weight: 700; color: #fff; }
+  .sa-board__t .sa-mono { color: var(--amber); font-weight: 600; }
+  .sa-board__prog { display: inline-flex; gap: 3px; margin-inline-start: 10px; vertical-align: middle; }
+  .sa-board__prog i { width: 12px; height: 6px; border-radius: 2px; background: rgba(255, 255, 255, 0.14); }
+  .sa-board__prog i.is-on { background: var(--teal-l); }
+  .sa-board__note { display: flex; align-items: center; gap: 8px; padding: 12px 14px 8px; color: #8b959f; font-size: 13px; }
+
+  /* tiles */
+  .sa-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .sa-tile {
+    position: relative; display: grid; gap: 6px; height: 100%; padding: 24px 22px 22px; background: var(--white);
+    border: 1px solid var(--line); border-radius: var(--radius); transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  .sa-tile:hover { transform: translateY(-3px); border-color: var(--ink); box-shadow: 0 18px 30px -22px rgba(27, 32, 38, 0.5); }
+  .sa-tile__ico { display: inline-grid; place-items: center; width: 48px; height: 48px; margin-bottom: 10px; border-radius: 50%; border: 2px solid var(--ink); color: var(--ink); }
+  .sa-tile__name { font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt); font-size: 23px; line-height: 1.05; }
+  .sa:lang(ar) .sa-tile__name { font-size: 18px; line-height: 1.5; }
+  .sa-tile__short { color: var(--mute); font-size: 15px; }
+  .sa-tile__price { display: flex; align-items: baseline; gap: 6px; margin-top: 12px; padding-top: 14px; border-top: 1px dashed var(--line); }
+  .sa-tile__price small { color: var(--mute); font-size: 13px; font-weight: 600; }
+  .sa-tile__price b { font-family: var(--fn); font-size: 30px; line-height: 1; color: var(--red); }
+  .sa-tile__go { position: absolute; bottom: 22px; inset-inline-end: 20px; display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--paper); transition: background-color 0.2s ease, color 0.2s ease; }
+  .sa-tile:hover .sa-tile__go { background: var(--red); color: #fff; }
+
+  /* hybrid */
+  .sa-hybrid { margin-top: clamp(56px, 8vw, 104px); background: var(--teal-d); color: #e9f6f4; position: relative; overflow: hidden; }
+  .sa-hybrid::before {
+    content: ''; position: absolute; inset: 0; opacity: 0.12;
+    background-image: linear-gradient(rgba(111, 211, 196, 0.6) 1px, transparent 1px), linear-gradient(90deg, rgba(111, 211, 196, 0.6) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  .sa-hybrid__in { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(28px, 5vw, 64px); align-items: center; padding-block: clamp(56px, 7vw, 96px); }
+  .sa-hybrid .sa-lede { color: #b7dcd6; }
+  .sa-checks { display: grid; gap: 10px; margin-top: 22px; margin-bottom: 28px; }
+  .sa-checks li { display: flex; gap: 10px; align-items: flex-start; font-weight: 700; }
+  .sa-checks .sa-ico { margin-top: 3px; color: var(--teal-l); }
+  .sa-checks--dark .sa-ico { color: var(--teal); }
+  .sa-checks--dark { margin-bottom: 0; }
+  .sa-cells { width: 100%; height: auto; }
+  .sa-cells__t { font-family: 'Chakra Petch', monospace; font-weight: 600; font-size: 12px; letter-spacing: 0.1em; fill: #9fd8cf; }
+  .sa.is-motion .sa-hybrid__art.is-in .sa-cells__bar { animation: sa-grow 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--d); transform-box: fill-box; transform-origin: bottom; }
+  @keyframes sa-grow { from { transform: scaleY(0.05); } }
+
+  /* how */
+  .sa-how { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; counter-reset: how; }
+  .sa-how li { position: relative; padding: 24px 22px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); }
+  .sa-how li:not(:last-child)::after {
+    content: ''; position: absolute; top: 46px; inset-inline-end: -17px; width: 18px; border-top: 2px dashed var(--line-2);
+  }
+  .sa-how__n { font-family: var(--fn); font-weight: 700; font-size: 34px; line-height: 1; color: var(--red); }
+  .sa-how__n small { font-size: 14px; color: var(--mute-2-ink); }
+  .sa-how__ico { position: absolute; top: 22px; inset-inline-end: 20px; color: var(--mute-2); }
+  .sa-how h3 { margin-top: 16px; font-weight: 800; font-size: 18px; line-height: 1.3; }
+  .sa-how p { margin-top: 6px; color: var(--mute); font-size: 15px; }
+
+  /* reviews */
+  .sa-reviews { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+  .sa-review { display: flex; flex-direction: column; gap: 14px; height: 100%; padding: 26px 24px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); }
+  .sa-stars { color: var(--amber); letter-spacing: 3px; font-size: 18px; }
+  .sa-review blockquote { font-size: 17px; line-height: 1.6; color: var(--ink-2); flex: 1; }
+  .sa-review figcaption { display: grid; font-size: 14px; }
+  .sa-review figcaption span { color: var(--mute); }
+
+  /* cta */
+  .sa-cta {
+    margin-top: clamp(56px, 8vw, 104px); background: var(--red); color: #fff;
+    background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.06) 0 14px, transparent 14px 28px);
+  }
+  .sa-cta__in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; padding-block: clamp(44px, 6vw, 72px); }
+  .sa-cta__title { font-family: var(--fd); font-weight: 800; text-transform: var(--tt); font-size: clamp(2.2rem, 5vw, 4rem); line-height: 0.95; }
+  .sa:lang(ar) .sa-cta__title { font-size: clamp(1.8rem, 3.6vw, 2.8rem); line-height: 1.35; }
+  .sa-cta p { margin-top: 10px; max-width: 52ch; color: #ffe1de; }
+
+  /* ---------- page head ---------- */
+  .sa-phead {
+    padding-block: clamp(40px, 6vw, 76px) clamp(30px, 4vw, 48px);
+    background-image:
+      linear-gradient(rgba(27, 32, 38, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27, 32, 38, 0.05) 1px, transparent 1px);
+    background-size: 32px 32px;
+    border-bottom: 1px solid var(--line);
+  }
+  .sa-ptitle {
+    margin-top: 14px; max-width: 18ch; font-family: var(--fd); font-weight: 800; text-transform: var(--tt);
+    font-size: clamp(2.6rem, 6.4vw, 5.2rem); line-height: 0.92; text-wrap: balance;
+  }
+  .sa:lang(ar) .sa-ptitle { font-size: clamp(2rem, 4.6vw, 3.6rem); line-height: 1.3; }
+  .sa-phead--dark { background-color: var(--ink); color: #fff; border-bottom: 0; padding-bottom: clamp(80px, 9vw, 120px);
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  }
+  .sa-phead--dark .sa-lede { color: #b6bdc4; }
+
+  /* ---------- services ---------- */
+  .sa-classbar { position: sticky; top: calc(var(--head-h) + 34px); z-index: 20; background: rgba(236, 238, 240, 0.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  @media (max-width: 999px) { .sa-classbar { top: calc(var(--head-h) + 34px); } }
+  .sa-classbar__in { display: flex; align-items: center; gap: 16px; padding-block: 12px; }
+  .sa-classbar__l { font-weight: 700; font-size: 14px; color: var(--mute); flex: none; }
+  .sa-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--white); border: 1px solid var(--line); border-radius: 10px; flex: 1; max-width: 760px; }
+  .sa-seg__b { display: grid; gap: 1px; padding: 8px 10px; border: 0; border-radius: 7px; background: transparent; text-align: center; line-height: 1.2; min-height: 48px; }
+  .sa-seg__b b { font-size: 15px; }
+  .sa-seg__b small { font-size: 12px; color: var(--mute); font-family: var(--fn); }
+  .sa:lang(ar) .sa-seg__b small { font-family: var(--fb); }
+  .sa-seg__b:hover { background: var(--paper); }
+  .sa-seg__b[aria-pressed='true'] { background: var(--ink); color: #fff; }
+  .sa-seg__b[aria-pressed='true'] small { color: #c9ced4; }
+  .sa-menu-sec { padding-top: clamp(40px, 5vw, 64px); }
+  .sa-menu-sec .sa-h3 { padding-bottom: 14px; border-bottom: 2px solid var(--ink); }
+  .sa-svcs { display: grid; }
+  .sa-svc {
+    display: grid; grid-template-columns: 56px minmax(0, 1fr) 220px; gap: 20px; align-items: start;
+    padding: 22px 0; border-bottom: 1px solid var(--line);
+  }
+  .sa-svc__ico { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 12px; background: var(--white); border: 1px solid var(--line); color: var(--red); }
+  .sa-svc__name { font-weight: 800; font-size: 19px; line-height: 1.3; }
+  .sa-svc__desc { margin-top: 6px; color: var(--mute); max-width: 60ch; }
+  .sa-svc__inc { margin-top: 10px; }
+  .sa-svc__inc summary {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer; list-style: none;
+    font-weight: 700; font-size: 14px; color: var(--teal);
+  }
+  .sa-svc__inc summary::-webkit-details-marker { display: none; }
+  .sa-svc__inc[open] summary .sa-ico { transform: rotate(45deg); }
+  .sa-svc__inc summary .sa-ico { transition: transform 0.2s ease; }
+  .sa-svc__inc ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; padding: 10px 0 4px; font-size: 14.5px; }
+  .sa-svc__inc li { display: flex; gap: 8px; }
+  .sa-svc__inc li .sa-ico { margin-top: 4px; color: var(--teal); }
+  .sa-svc__meta { display: grid; justify-items: end; gap: 8px; text-align: end; }
+  .sa-svc__dur { display: inline-flex; align-items: center; gap: 6px; color: var(--mute); font-size: 14px; font-family: var(--fn); }
+  .sa-svc__price { display: flex; align-items: baseline; gap: 6px; }
+  .sa-svc__price b { font-family: var(--fn); font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .sa-svc__price small { font-weight: 700; color: var(--mute); }
+  .sa-svc.is-na .sa-svc__price b { color: var(--mute-2-ink); font-size: 24px; }
+  .sa-svc__na { font-size: 13px; }
+  .sa-svc.is-na .sa-svc__ico { color: var(--mute-2); }
+
+  .sa-planner {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; margin-top: clamp(48px, 6vw, 80px);
+    padding: clamp(24px, 4vw, 44px); background: var(--ink); color: #fff; border-radius: 16px;
+  }
+  .sa-planner .sa-lede { color: #b6bdc4; }
+  .sa-planner .sa-kicker { color: var(--amber); }
+  .sa-planner__tool { display: grid; gap: 14px; align-content: start; padding: 22px; background: var(--ink-2); border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.08); }
+  .sa-planner .sa-label { color: #c9ced4; }
+  .sa-odo { display: flex; align-items: center; gap: 4px; }
+  .sa-odo span {
+    display: inline-grid; place-items: center; width: 42px; height: 56px; border-radius: 6px;
+    background: linear-gradient(#0d1013, #1d232a 50%, #0d1013); border: 1px solid #39424c;
+    font-family: var(--fn); font-weight: 700; font-size: 30px; color: #fff; font-variant-numeric: tabular-nums;
+  }
+  .sa-odo span:nth-last-of-type(-n + 3) { color: var(--amber); }
+  .sa-odo em { margin-inline-start: 8px; font-style: normal; font-family: var(--fn); color: #8b959f; }
+  .sa-range { width: 100%; height: 30px; accent-color: var(--red); background: transparent; cursor: pointer; }
+  .sa-planner__out { display: grid; gap: 4px; color: #c9ced4; }
+  .sa-planner__out b { color: #fff; }
+  .sa-planner__tool .sa-btn { justify-self: start; }
+
+  .sa-extras__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+  .sa-extras__grid li { padding: 22px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); }
+  .sa-extras__ico { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; background: #d6eef0; color: var(--teal); }
+  .sa-extras__grid h3 { margin-top: 14px; font-weight: 800; font-size: 17px; }
+  .sa-extras__grid p { margin-top: 6px; color: var(--mute); font-size: 15px; }
+
+  /* ---------- forms ---------- */
+  .sa-label { display: block; margin-bottom: 7px; font-weight: 700; font-size: 14.5px; }
+  .sa-input {
+    width: 100%; min-height: 50px; padding: 0 14px; border: 2px solid var(--line-2); border-radius: 8px; background: var(--white);
+    color: var(--ink); font: 500 16px/1.3 var(--fb); transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .sa-input:hover { border-color: var(--mute-2); }
+  .sa-input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px rgba(27, 32, 38, 0.12); }
+  .sa-input:disabled { background: var(--paper); color: var(--mute-2-ink); cursor: not-allowed; }
+  .sa-input[aria-invalid='true'] { border-color: var(--red); background: #fff7f6; }
+  .sa select.sa-input { appearance: none; padding-inline-end: 40px; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%231b2026' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center;
+  }
+  [dir='rtl'] .sa select.sa-input { background-position: left 14px center; }
+  .sa-input[type='date'] { font-family: var(--fn); }
+  .sa-hint { margin-top: 6px; color: var(--mute); font-size: 13.5px; }
+  .sa-err { margin-top: 6px; color: var(--red-2); font-weight: 700; font-size: 13.5px; }
+  .sa-err::before { content: '! '; }
+  .sa-errsum { padding: 14px 16px; border-radius: 8px; background: #fde8e6; color: var(--red-2); font-weight: 700; }
+  .sa-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .sa-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+
+  /* ---------- booking ---------- */
+  .sa-book { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: clamp(20px, 3vw, 36px); align-items: start; padding-top: 32px; }
+  .sa-form { display: grid; gap: 18px; }
+  .sa-fs { display: grid; gap: 16px; padding: 24px; background: var(--white); border: 1px solid var(--line); border-radius: 12px; }
+  .sa-fs.is-invalid { border-color: var(--red); }
+  .sa-fs legend {
+    float: inline-start; width: 100%; display: flex; align-items: center; gap: 12px; margin-bottom: 4px;
+    font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt); font-size: 24px; line-height: 1.1;
+  }
+  .sa-fs legend + * { clear: both; }
+  .sa:lang(ar) .sa-fs legend { font-size: 19px; line-height: 1.5; }
+  .sa-fs__n { display: inline-grid; place-items: center; min-width: 38px; height: 30px; padding: 0 6px; border-radius: 6px; background: var(--ink); color: #fff; font-family: var(--fn); font-size: 14px; font-weight: 700; }
+  .sa-classout { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 8px; background: var(--paper); font-size: 14.5px; }
+  .sa-classout .sa-ico { color: var(--red); }
+  .sa-classout b { font-weight: 800; }
+  .sa-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .sa-opt {
+    position: relative; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
+    padding: 14px; border: 2px solid var(--line); border-radius: 10px; cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .sa-opt:hover { border-color: var(--mute-2); }
+  .sa-opt input, .sa-slot input, .sa-pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .sa-opt__box { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--line-2); border-radius: 5px; color: transparent; background: var(--white); }
+  .sa-opt__ico { color: var(--mute); }
+  .sa-opt__txt { display: grid; line-height: 1.3; }
+  .sa-opt__txt b { font-size: 15px; }
+  .sa-opt__txt small { color: var(--mute); font-size: 13px; }
+  .sa-opt__price { font-family: var(--fn); font-weight: 700; font-size: 15px; white-space: nowrap; }
+  .sa-opt.is-on { border-color: var(--ink); background: var(--paper-2); }
+  .sa-opt.is-on .sa-opt__box { background: var(--red); border-color: var(--red); color: #fff; }
+  .sa-opt.is-on .sa-opt__ico { color: var(--red); }
+  .sa-opt.is-disabled { opacity: 0.45; cursor: not-allowed; }
+  .sa-opt:has(input:focus-visible), .sa-slot:has(input:focus-visible), .sa-pick:has(input:focus-visible) { outline: 3px solid var(--red); outline-offset: 2px; }
+  .sa-field--date { max-width: 320px; }
+  .sa-slots { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sa-slot span {
+    display: inline-grid; place-items: center; min-width: 78px; min-height: 44px; padding: 0 12px; border: 2px solid var(--line); border-radius: 8px;
+    font-family: var(--fn); font-weight: 700; cursor: pointer; background: var(--white);
+  }
+  .sa-slot:hover span { border-color: var(--mute-2); }
+  .sa-slot.is-on span { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .sa-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .sa-pick {
+    position: relative; display: flex; align-items: center; gap: 12px; padding: 14px; border: 2px solid var(--line); border-radius: 10px; cursor: pointer; background: var(--white);
+  }
+  .sa-pick > span:last-child { display: grid; line-height: 1.35; }
+  .sa-pick small { color: var(--mute); font-size: 13px; }
+  .sa-pick__ico { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--paper); color: var(--mute); flex: none; }
+  .sa-pick.is-on, .sa-pick:has(input:checked) { border-color: var(--ink); background: var(--paper-2); }
+  .sa-pick.is-on .sa-pick__ico, .sa-pick:has(input:checked) .sa-pick__ico { background: var(--red); color: #fff; }
+
+  .sa-sum { position: sticky; top: calc(var(--head-h) + 50px); }
+  .sa-sum__card { background: var(--ink); color: #fff; border-radius: 14px; padding: 22px; box-shadow: 0 24px 50px -30px rgba(27, 32, 38, 0.7); }
+  .sa-sum__head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px dashed rgba(255, 255, 255, 0.2); }
+  .sa-sum__head h2 { font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt); font-size: 24px; }
+  .sa:lang(ar) .sa-sum__head h2 { font-size: 19px; }
+  .sa-sum__dl { display: grid; gap: 12px; padding-block: 16px; }
+  .sa-sum__dl dt { font-family: var(--fn); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #8b959f; }
+  .sa:lang(ar) .sa-sum__dl dt { font-family: var(--fb); font-size: 13px; }
+  .sa-sum__dl dd { font-weight: 700; }
+  .sa-sum__list { display: grid; gap: 4px; }
+  .sa-sum__list li { display: flex; justify-content: space-between; gap: 10px; font-weight: 600; font-size: 14.5px; }
+  .sa-sum__list b { font-family: var(--fn); color: var(--amber); }
+  .sa-sum__tot { display: grid; gap: 8px; padding-top: 14px; border-top: 1px dashed rgba(255, 255, 255, 0.2); }
+  .sa-sum__tot div { display: flex; justify-content: space-between; gap: 10px; color: #c9ced4; }
+  .sa-sum__tot dd { font-family: var(--fn); font-weight: 600; }
+  .sa-sum__grand { margin-top: 6px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.15); color: #fff !important; align-items: baseline; }
+  .sa-sum__grand dt { font-weight: 800; }
+  .sa-sum__grand dd { font-size: 30px; font-weight: 700; color: #fff; }
+  .sa-sum__grand dd span { display: inline-block; }
+  .sa-sum__note { display: flex; gap: 8px; margin-top: 14px; font-size: 13px; color: #aeb5bd; }
+  .sa-sum__note .sa-ico { margin-top: 3px; color: var(--teal-l); }
+
+  /* ---------- tracker ---------- */
+  .sa-track { position: relative; margin-top: clamp(-90px, -7vw, -60px); }
+  .sa-lookup { padding: clamp(20px, 3vw, 32px); background: var(--white); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 30px 60px -36px rgba(27, 32, 38, 0.5); }
+  .sa-lookup__form { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 14px; align-items: end; }
+  .sa-input--code { font-family: var(--fn); font-weight: 700; font-size: 22px; letter-spacing: 0.08em; min-height: 56px; text-transform: uppercase; }
+  .sa-lookup__msg { min-height: 1.6em; margin-top: 12px; font-weight: 700; color: var(--mute); }
+  .sa-lookup__msg[data-kind='err'] { color: var(--red-2); }
+  .sa-demo { margin-top: 10px; padding-top: 18px; border-top: 1px dashed var(--line); }
+  .sa-demo__l { font-size: 14.5px; }
+  .sa-demo__l span { color: var(--mute); }
+  .sa-demo__chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .sa-chip {
+    display: grid; justify-items: start; gap: 8px; width: 100%; height: 100%; padding: 14px; border: 2px solid var(--line); border-radius: 10px;
+    background: var(--paper-2); text-align: start; transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+  .sa-chip:hover { border-color: var(--ink); transform: translateY(-2px); }
+  .sa-chip__car { font-weight: 700; font-size: 14.5px; }
+  .sa-lookup__last { margin-top: 10px; font-size: 14px; }
+
+  .sa-job { scroll-margin-top: calc(var(--head-h) + 50px); }
+  .sa-job__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; background: var(--white); border: 1px solid var(--line); border-radius: 14px; }
+  .sa-job__h { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .sa-job__grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; margin-top: 18px; align-items: start; }
+  .sa-job__main { display: grid; gap: 18px; min-width: 0; }
+  .sa-job__side { position: sticky; top: calc(var(--head-h) + 50px); display: grid; gap: 14px; }
+  .sa-panel { padding: clamp(18px, 2.4vw, 26px); background: var(--white); border: 1px solid var(--line); border-radius: 14px; min-width: 0; }
+  .sa-panel__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 16px; }
+  .sa-panel__head h3 { display: inline-flex; align-items: center; gap: 8px; font-family: var(--fd); font-weight: var(--fdw); text-transform: var(--tt); font-size: 22px; line-height: 1.1; }
+  .sa:lang(ar) .sa-panel__head h3 { font-size: 18px; line-height: 1.5; }
+
+  .sa-carcard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: center; background: linear-gradient(135deg, var(--paper-2), var(--white)); }
+  .sa-carcard__art .sa-car { width: 100%; }
+  .sa-carcard__name { font-family: var(--fd); font-weight: 800; text-transform: var(--tt); font-size: 30px; line-height: 1; }
+  .sa:lang(ar) .sa-carcard__name { font-size: 22px; line-height: 1.4; }
+  .sa-carcard__plate { width: 200px; margin-top: 12px; }
+  .sa-spec { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin-top: 16px; }
+  .sa-spec dt { font-size: 12.5px; color: var(--mute); }
+  .sa-spec dd { font-family: var(--fn); font-weight: 700; font-size: 17px; }
+  [dir='rtl'] .sa-spec dd { text-align: end; }
+  .sa-mech { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); }
+  .sa-mech > span:nth-child(2) { display: grid; line-height: 1.3; flex: 1; min-width: 0; }
+  .sa-mech small { font-size: 12.5px; color: var(--mute); }
+  .sa-avatar {
+    display: inline-grid; place-items: center; width: 46px; height: 46px; flex: none; border-radius: 50%;
+    background: var(--ink); color: #fff; font-family: var(--fd); font-weight: 800; font-size: 18px;
+    box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 5px var(--red);
+  }
+  .sa-avatar--sm { width: 30px; height: 30px; font-size: 12px; box-shadow: none; }
+  .sa-avatar--lg { width: 96px; height: 96px; font-size: 32px; box-shadow: none; }
+
+  .sa-tl__status { font-weight: 700; color: var(--mute); font-size: 14.5px; }
+  .sa-tl__body { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: center; }
+  .sa-steps { display: grid; gap: 0; position: relative; }
+  .sa-step { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 46px; color: var(--mute-2-ink); }
+  .sa-step:not(:last-child)::before {
+    content: ''; position: absolute; inset-inline-start: 14px; top: 34px; height: calc(100% - 22px); border-inline-start: 2px dashed var(--line-2);
+  }
+  .sa-step__dot { position: relative; z-index: 1; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line-2); background: var(--white); color: transparent; }
+  .sa-step__name { font-weight: 700; font-size: 15.5px; }
+  .sa-step__time { font-family: var(--fn); font-weight: 600; font-size: 14px; }
+  .sa-step.is-done { color: var(--ink); }
+  .sa-step.is-done::before { border-inline-start-style: solid; border-color: var(--teal); }
+  .sa-step.is-done .sa-step__dot { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .sa-step.is-now { color: var(--ink); }
+  .sa-step.is-now .sa-step__dot { border-color: var(--amber); background: var(--amber); box-shadow: 0 0 0 5px rgba(240, 160, 32, 0.25); }
+  .sa.is-motion .sa-step.is-now .sa-step__dot { animation: sa-now 1.8s infinite; }
+  @keyframes sa-now { 50% { box-shadow: 0 0 0 9px rgba(240, 160, 32, 0.08); } }
+  .sa-step.is-now .sa-step__name::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-inline-start: 8px; border-radius: 50%; background: var(--amber); vertical-align: middle; }
+
+  .sa-extra { border: 2px solid var(--amber); background: linear-gradient(180deg, #fff8ea, var(--white) 140px); }
+  .sa-extra.is-sent { border-color: var(--line); background: var(--white); }
+  .sa-extra__head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: start; margin-bottom: 18px; }
+  .sa-extra__ico { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: var(--amber); color: var(--ink); }
+  .sa-extra__head h3 { font-family: var(--fd); font-weight: 800; text-transform: var(--tt); font-size: 26px; line-height: 1.1; }
+  .sa:lang(ar) .sa-extra__head h3 { font-size: 20px; line-height: 1.5; }
+  .sa-extra__head p { margin-top: 4px; color: var(--mute); font-size: 15px; }
+  .sa-xitems { display: grid; gap: 12px; }
+  .sa-xitem {
+    display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; padding: 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--white);
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .sa-xitem[data-dec='approved'] { border-color: var(--green); background: #f3fbf6; }
+  .sa-xitem[data-dec='declined'] { border-color: var(--line); background: var(--paper-2); }
+  .sa-xitem[data-dec='declined'] .sa-xitem__photo, .sa-xitem[data-dec='declined'] h4, .sa-xitem[data-dec='declined'] .sa-xitem__price { opacity: 0.55; }
+  .sa-xitem[data-dec='declined'] .sa-xitem__price { text-decoration: line-through; }
+  .sa-xitem__photo { width: 100%; height: auto; border-radius: 8px; }
+  .sa-xitem__top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .sa-xitem__price { font-family: var(--fn); font-weight: 700; font-size: 20px; }
+  .sa-xitem h4 { margin-top: 6px; font-weight: 800; font-size: 18px; }
+  .sa-xitem p { margin-top: 4px; color: var(--mute); font-size: 14.5px; }
+  .sa-urg { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 5px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+  .sa:lang(ar) .sa-urg { font-size: 12.5px; }
+  .sa-urg[data-urg='safety'] { background: var(--red); color: #fff; }
+  .sa-urg[data-urg='soon'] { background: #fdecc8; color: #8a5600; }
+  .sa-urg[data-urg='later'] { background: #e3e7eb; color: #47525c; }
+  .sa-decide { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .sa-decide__b {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 12px;
+    border: 2px solid var(--line-2); border-radius: 8px; background: var(--white); font-weight: 800; font-size: 14.5px;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  .sa-decide__b--yes:hover { border-color: var(--green); color: var(--green); }
+  .sa-decide__b--no:hover { border-color: var(--ink); }
+  .sa-decide__b--yes[aria-pressed='true'] { background: var(--green); border-color: var(--green); color: #fff; }
+  .sa-decide__b--no[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .sa-decide__b:disabled { cursor: default; opacity: 0.7; }
+  .sa-decide__b:disabled:not([aria-pressed='true']) { opacity: 0.35; }
+  .sa-extra__foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 20px; align-items: center; margin-top: 18px; padding-top: 16px; border-top: 2px dashed var(--line); }
+  .sa-extra__left { font-weight: 700; color: var(--ink-3); }
+  .sa-extra__sum { display: grid; gap: 2px; text-align: end; }
+  .sa-extra__sum div { display: flex; gap: 10px; justify-content: flex-end; align-items: baseline; color: var(--mute); font-size: 14px; }
+  .sa-extra__sum dd { font-family: var(--fn); font-weight: 700; color: var(--ink); }
+  .sa-extra__sum .is-big dd { font-size: 26px; color: var(--red); }
+  .sa-extra__acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+  .sa-extra__acts .sa-link { color: var(--mute); font-size: 14px; }
+  .sa-saved { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 6px; color: var(--mute); font-size: 12.5px; }
+
+  .sa-locked { display: grid; gap: 14px; }
+  .sa-locked li { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .sa-locked__photo { border-radius: 8px; width: 100%; height: auto; }
+  .sa-locked h4 { font-weight: 800; font-size: 17px; display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; }
+  .sa-locked h4 .sa-mono { font-weight: 700; color: var(--mute); font-size: 15px; }
+  .sa-locked p { margin-top: 4px; color: var(--mute); font-size: 14.5px; }
+  .sa-locked__state { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .sa-locked__state small { font-size: 12.5px; }
+
+  .sa-ready { border: 2px solid var(--green); background: linear-gradient(180deg, #effaf3, var(--white) 160px); }
+  .sa-ready__top { display: flex; gap: 14px; align-items: start; }
+  .sa-ready__ico { display: inline-grid; place-items: center; width: 54px; height: 54px; flex: none; border-radius: 50%; background: var(--green); color: #fff; }
+  .sa-ready h3 { font-family: var(--fd); font-weight: 800; text-transform: var(--tt); font-size: 28px; line-height: 1.1; }
+  .sa:lang(ar) .sa-ready h3 { font-size: 21px; line-height: 1.5; }
+  .sa-ready__top p { margin-top: 4px; color: var(--mute); }
+  .sa-pay { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+  .sa-pay legend { margin-bottom: 10px; font-weight: 800; float: inline-start; width: 100%; }
+  .sa-pay legend + * { clear: both; }
+  .sa-ready__acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+  .sa-notes { display: grid; gap: 0; }
+  .sa-notes li { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; padding-block: 10px; }
+  .sa-notes li:not(:last-child)::after { content: ''; position: absolute; inset-inline-start: 31px; top: 40px; bottom: -8px; border-inline-start: 2px solid var(--line); }
+  .sa-notes__t { justify-self: start; padding: 3px 8px; border-radius: 5px; background: var(--paper); font-family: var(--fn); font-weight: 700; font-size: 13.5px; height: fit-content; }
+  .sa-notes__new .sa-notes__t { background: var(--green); color: #fff; }
+  .sa-notes__new p { font-weight: 700; color: var(--green); }
+  .sa-notes__by { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--mute); font-size: 13.5px; font-weight: 700; }
+
+  .sa-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .sa-gallery figure { display: grid; gap: 8px; }
+  .sa-gallery .sa-photo { width: 100%; height: auto; border-radius: 10px; }
+  .sa-gallery figcaption { font-size: 13.5px; color: var(--mute); }
+
+  .sa-est__t th, .sa-est__t td { padding: 10px 0; text-align: start; vertical-align: top; border-bottom: 1px solid var(--line); }
+  .sa-est__t td { text-align: end; font-family: var(--fn); font-weight: 700; white-space: nowrap; padding-inline-start: 12px; }
+  .sa-est__t thead th { font-size: 12px; font-weight: 700; color: var(--mute); text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 2px solid var(--ink); }
+  .sa-est__t thead th:last-child { text-align: end; }
+  .sa-est__t tbody th { font-weight: 600; font-size: 14.5px; }
+  .sa-est__t tbody th small { display: block; color: var(--green); font-size: 12px; font-weight: 700; }
+  .sa-est__t .is-extra td { color: var(--green); }
+  .sa-est__t tfoot th { font-weight: 800; font-size: 16px; border-bottom: 0; padding-top: 14px; }
+  .sa-est__t tfoot td { font-size: 28px; color: var(--red); border-bottom: 0; padding-top: 10px; }
+  .sa-est__t tfoot td span { display: inline-block; }
+  .sa-est__vat { color: var(--mute); font-size: 13px; }
+  .sa-est__war { display: flex; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #d6eef0; color: #08606a; font-weight: 700; font-size: 13.5px; }
+  .sa-est__war .sa-ico { margin-top: 3px; }
+  .sa-help { display: grid; gap: 4px; }
+  .sa-help__btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+  /* ---------- about ---------- */
+  .sa-story { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); gap: clamp(28px, 5vw, 72px); align-items: center; padding-top: clamp(40px, 5vw, 64px); }
+  .sa-story__txt { display: grid; gap: 18px; font-size: 17.5px; color: var(--ink-3); }
+  .sa-story__txt p:first-child::first-letter { font-family: var(--fd); font-weight: 800; font-size: 3.4em; float: inline-start; line-height: 0.85; margin-inline-end: 10px; color: var(--red); }
+  .sa:lang(ar) .sa-story__txt p:first-child::first-letter { font-size: inherit; float: none; margin: 0; color: inherit; }
+  .sa-story__fig { position: relative; padding: 26px; background: var(--white); border: 1px solid var(--line); border-radius: 16px; }
+  .sa-story__since { display: grid; justify-items: center; gap: 2px; margin-bottom: 8px; font-family: var(--fn); font-size: 12px; letter-spacing: 0.2em; color: var(--mute); }
+  .sa:lang(ar) .sa-story__since span:last-child { font-family: var(--fb); letter-spacing: 0; }
+  .sa-story__since b { font-size: 64px; line-height: 1; letter-spacing: 0.02em; color: var(--ink); }
+  .sa-why { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+  .sa-why li { padding: 24px 22px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); }
+  .sa-why__ico { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--ink); color: #fff; }
+  .sa-why h3 { margin-top: 16px; font-weight: 800; font-size: 18px; }
+  .sa-why p { margin-top: 6px; color: var(--mute); font-size: 15px; }
+  .sa-warranty {
+    display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: center;
+    margin-top: clamp(56px, 8vw, 104px); padding: clamp(24px, 4vw, 48px); border-radius: 16px; background: var(--white); border: 1px solid var(--line);
+    background-image: repeating-linear-gradient(-45deg, rgba(240, 160, 32, 0.08) 0 12px, transparent 12px 24px);
+  }
+  .sa-warranty__badge svg { width: 100%; max-width: 220px; margin-inline: auto; }
+  .sa-warranty__n { font-family: 'Chakra Petch', monospace; font-weight: 700; font-size: 64px; fill: #fff; }
+  .sa-warranty__u { font-family: 'Chakra Petch', monospace; font-weight: 700; font-size: 14px; letter-spacing: 3px; fill: #c9ced4; }
+  .sa-warranty__u--r { fill: #f0a020; }
+  .sa-certs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+  .sa-certs li { display: flex; gap: 14px; align-items: center; padding: 18px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); color: var(--teal); }
+  .sa-certs__badge { width: 60px; height: 60px; flex: none; }
+  .sa-certs__n { font-family: 'Chakra Petch', monospace; font-weight: 700; font-size: 14px; fill: currentColor; }
+  .sa-certs h3 { font-weight: 800; font-size: 16px; color: var(--ink); line-height: 1.3; }
+  .sa-certs p { margin-top: 2px; color: var(--mute); font-size: 13.5px; }
+  .sa-team { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .sa-team li { display: grid; justify-items: center; text-align: center; padding: 26px 18px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); }
+  .sa-team__ring { position: relative; width: 120px; height: 120px; display: grid; place-items: center; color: var(--ink); }
+  .sa-team__ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .sa-team h3 { margin-top: 14px; font-weight: 800; font-size: 18px; }
+  .sa-team p { color: var(--mute); font-size: 14.5px; }
+  .sa-team__yrs { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px !important; padding: 2px 10px; border-radius: 999px; background: var(--paper); font-family: var(--fn); font-weight: 600; font-size: 13px !important; }
+  .sa:lang(ar) .sa-team__yrs { font-family: var(--fb); }
+  .sa-faq__list { display: grid; gap: 10px; margin-top: 24px; max-width: 900px; }
+  .sa-faq__item { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); }
+  .sa-faq__item summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; padding: 14px 20px;
+    font-weight: 800; font-size: 17px; cursor: pointer; list-style: none;
+  }
+  .sa-faq__item summary::-webkit-details-marker { display: none; }
+  .sa-faq__x { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--paper); transition: transform 0.2s ease, background-color 0.2s ease; }
+  .sa-faq__item[open] .sa-faq__x { transform: rotate(45deg); background: var(--red); color: #fff; }
+  .sa-faq__item p { padding: 0 20px 18px; color: var(--mute); max-width: 70ch; }
+  .sa-visit { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); gap: clamp(24px, 4vw, 48px); align-items: center; }
+  .sa-visit__map { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
+  .sa-map { width: 100%; height: auto; }
+  .sa-map__t { font-family: 'Chakra Petch', 'Almarai', sans-serif; font-weight: 600; font-size: 14px; fill: #47525c; }
+  .sa-map__t--teal { fill: #0d7480; }
+  .sa-map__t--sm { font-size: 12px; fill: #6b7680; }
+  .sa-map__t--inv { fill: #fff; font-size: 13px; }
+  .sa:lang(ar) .sa-map__t { font-family: 'Almarai', sans-serif; font-weight: 700; }
+  .sa.is-motion .sa-map__pulse { animation: sa-pulse 2.2s infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes sa-pulse { 0% { transform: scale(0.6); opacity: 0.5; } 100% { transform: scale(1.8); opacity: 0; } }
+  .sa-visit__addr { display: grid; gap: 8px; margin-top: 18px; font-style: normal; font-weight: 700; }
+  .sa-visit__addr > span { display: flex; align-items: center; gap: 10px; }
+  .sa-visit__addr .sa-ico { color: var(--red); }
+  .sa-visit__dir { margin-top: 12px; color: var(--mute); }
+  .sa-hours { display: grid; gap: 0; margin: 18px 0 22px; border-top: 1px solid var(--line); }
+  .sa-hours div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .sa-hours dd { font-family: var(--fn); font-weight: 700; }
+  .sa-hours .is-closed dd { color: var(--red); }
+
+  /* ---------- footer ---------- */
+  .sa-foot { margin-top: clamp(64px, 9vw, 120px); background: var(--ink); color: #c9ced4; }
+  .sa-tape { height: 12px; background: repeating-linear-gradient(-45deg, var(--amber) 0 16px, var(--ink) 16px 32px); }
+  .sa-foot__grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 0.8fr; gap: 32px; padding-block: 52px 36px; }
+  .sa-foot__brand p { margin-top: 14px; max-width: 30ch; }
+  .sa-foot__dom { font-family: var(--fn); color: var(--amber); font-weight: 600; }
+  .sa-foot__h { margin-bottom: 14px; font-family: var(--fn); font-size: 12.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #fff; }
+  .sa:lang(ar) .sa-foot__h { font-family: var(--fb); font-size: 14px; font-weight: 800; }
+  .sa-foot__hours { display: grid; gap: 8px; font-size: 14.5px; }
+  .sa-foot__hours div { display: flex; justify-content: space-between; gap: 12px; }
+  .sa-foot__hours dd { font-family: var(--fn); color: #fff; }
+  .sa-foot__addr { display: grid; gap: 10px; font-style: normal; font-size: 14.5px; }
+  .sa-foot__addr > span { display: flex; gap: 10px; align-items: flex-start; }
+  .sa-foot__addr .sa-ico { margin-top: 4px; color: var(--red); }
+  .sa-foot__links { display: grid; gap: 6px; }
+  .sa-foot__links a { display: inline-flex; min-height: 32px; align-items: center; }
+  .sa-foot__links a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+  .sa-foot__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-block: 18px 80px; border-top: 1px solid rgba(255, 255, 255, 0.1); font-size: 13.5px; color: #8b959f; }
+  .sa-foot__top { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; background: transparent; color: #fff; font-weight: 700; }
+  .sa-foot__top .sa-flip { transform: rotate(-90deg); }
+  .sa-foot__top:hover { border-color: #fff; }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 1100px) {
+    .sa-book { grid-template-columns: minmax(0, 1fr) 320px; }
+    .sa-job__grid { grid-template-columns: minmax(0, 1fr); }
+    .sa-job__side { position: static; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
+    .sa-certs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sa-why { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sa-team { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sa-extras__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 900px) {
+    .sa-hero__in, .sa-hybrid__in, .sa-story, .sa-visit, .sa-planner { grid-template-columns: minmax(0, 1fr); }
+    .sa-hero__bg { width: 100%; opacity: 0.22; -webkit-mask-image: none; mask-image: none; }
+    .sa-dash { max-width: 520px; }
+    .sa-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sa-stat { padding: 24px 18px; }
+    .sa-stat:nth-child(3) { border-inline-start: 0; padding-inline-start: 0; }
+    .sa-stat:nth-child(n + 3) { border-top: 1px solid rgba(255, 255, 255, 0.12); }
+    .sa-pillars, .sa-reviews { grid-template-columns: minmax(0, 1fr); }
+    .sa-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sa-how { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sa-how li::after { display: none; }
+    .sa-book { grid-template-columns: minmax(0, 1fr); }
+    .sa-sum { position: static; order: 2; }
+    .sa-svc { grid-template-columns: 48px minmax(0, 1fr); }
+    .sa-svc__ico { width: 48px; height: 48px; }
+    .sa-svc__meta { grid-column: 2; justify-items: start; text-align: start; grid-template-columns: auto auto; align-items: center; gap: 10px 18px; }
+    .sa-svc__meta .sa-btn { grid-column: 1 / -1; justify-self: start; }
+    .sa-foot__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sa-warranty { grid-template-columns: minmax(0, 1fr); }
+    .sa-warranty__badge svg { max-width: 160px; }
+    .sa-lookup__form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .sa-lookup__form .sa-btn { grid-column: 1 / -1; }
+    .sa-demo__chips { grid-template-columns: minmax(0, 1fr); }
+    .sa-carcard { grid-template-columns: minmax(0, 1fr); }
+    .sa-carcard__art .sa-car { max-width: 380px; margin-inline: auto; }
+    .sa-tl__body { grid-template-columns: minmax(0, 1fr); }
+    .sa-tl__gauge { max-width: 220px; margin-inline: auto; }
+    .sa-job__side { grid-template-columns: minmax(0, 1fr); }
+    .sa-pay { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .sa { --head-h: 62px; }
+    .sa-strip__in { gap: 12px; }
+    .sa-classbar__in { flex-direction: column; align-items: stretch; gap: 8px; }
+    .sa-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sa-tiles, .sa-how, .sa-why, .sa-team, .sa-certs, .sa-extras__grid { grid-template-columns: minmax(0, 1fr); }
+    .sa-grid2, .sa-grid3, .sa-opts, .sa-picks { grid-template-columns: minmax(0, 1fr); }
+    .sa-svc__inc ul { grid-template-columns: minmax(0, 1fr); }
+    .sa-xitem { grid-template-columns: minmax(0, 1fr); }
+    .sa-locked li { grid-template-columns: minmax(0, 1fr); }
+    .sa-locked__photo { max-width: 240px; }
+    .sa-gallery { grid-template-columns: minmax(0, 1fr); }
+    .sa-extra__head { grid-template-columns: auto minmax(0, 1fr); }
+    .sa-extra__head .sa-pill { grid-column: 1 / -1; justify-self: start; }
+    .sa-extra__foot { grid-template-columns: minmax(0, 1fr); }
+    .sa-extra__sum { text-align: start; }
+    .sa-extra__sum div { justify-content: flex-start; }
+    .sa-extra__acts .sa-btn { width: 100%; }
+    .sa-foot__grid { grid-template-columns: minmax(0, 1fr); }
+    .sa-dash__gauge { grid-template-columns: 120px 1fr; }
+    .sa-dash__id { flex-wrap: wrap; }
+    .sa-odo span { width: 34px; height: 48px; font-size: 24px; }
+    .sa-hero__ctas .sa-btn { flex: 1 1 100%; }
+    .sa-ready__acts .sa-btn { flex: 1 1 100%; }
+    .sa-fs { padding: 18px; }
+    .sa-lookup__form { grid-template-columns: minmax(0, 1fr); }
+    .sa-carcard__plate { width: 180px; }
+  }
+  @media (max-width: 380px) {
+    .sa-odo span { width: 30px; height: 44px; font-size: 21px; }
+    .sa-board__prog { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sa *, .sa *::before, .sa *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    .sa [data-sr] { opacity: 1 !important; transform: none !important; }
+  }
+</style>

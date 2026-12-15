@@ -1,0 +1,13 @@
+---
+// Jordanian-style number plate (fictional numbers). Always LTR.
+interface Props { num: string; label?: string; class?: string; }
+const { num, label, class: cls = '' } = Astro.props;
+---
+<svg class:list={['sa-plate', cls]} viewBox="0 0 260 64" role="img" aria-label={label ?? num} direction="ltr">
+  <rect x="1.5" y="1.5" width="257" height="61" rx="7" fill="#ffffff" stroke="#1b2026" stroke-width="3" />
+  <rect x="7" y="7" width="246" height="50" rx="4" fill="none" stroke="#1b2026" stroke-opacity="0.18" stroke-width="1" />
+  <text x="94" y="45" text-anchor="middle" font-family="'Chakra Petch', 'Barlow Condensed', monospace" font-weight="700" font-size="36" letter-spacing="1.5" fill="#1b2026">{num}</text>
+  <path d="M190 10 V54" stroke="#1b2026" stroke-opacity="0.35" stroke-width="1.5" />
+  <text x="222" y="30" text-anchor="middle" font-family="'Noto Kufi Arabic', 'Almarai', sans-serif" font-weight="700" font-size="15" fill="#1b2026">الأردن</text>
+  <text x="222" y="49" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-weight="700" font-size="13" letter-spacing="1.5" fill="#1b2026">JORDAN</text>
+</svg>

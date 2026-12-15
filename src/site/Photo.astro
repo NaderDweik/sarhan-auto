@@ -1,0 +1,155 @@
+---
+// "Photos from the bay" — illustrated stand-ins for real workshop photos (no external images).
+import type { PhotoKind } from './content';
+interface Props { kind: PhotoKind; label: string; stamp?: string; class?: string; }
+const { kind, label, stamp = '', class: cls = '' } = Astro.props;
+const bg: Record<PhotoKind, string> = {
+  pads: '#2b3138',
+  coolant: '#273038',
+  wiper: '#34404c',
+  filter: '#2d333a',
+  engine: '#252b31',
+  battery: '#1f262d',
+  ac: '#2a3036',
+  tyre: '#262c33',
+  done: '#3a4652',
+};
+---
+<svg class:list={['sa-photo', cls]} viewBox="0 0 320 200" direction="ltr" role="img" aria-label={label}>
+  <rect width="320" height="200" fill={bg[kind]} />
+  <g opacity="0.08" stroke="#fff">
+    <path d="M0 50h320M0 100h320M0 150h320M80 0v200M160 0v200M240 0v200" />
+  </g>
+
+  {kind === 'pads' && (
+    <g>
+      <rect x="40" y="58" width="150" height="84" rx="10" fill="#6b737c" />
+      <rect x="40" y="58" width="150" height="20" rx="6" fill="#4a5058" />
+      <rect x="46" y="78" width="138" height="9" fill="#8a6a4e" />
+      <text x="115" y="118" text-anchor="middle" font-family="'Chakra Petch', monospace" font-size="13" fill="#d8dde2">WORN · REAR L</text>
+      <rect x="208" y="40" width="76" height="22" rx="3" fill="#f0a020" />
+      <rect x="226" y="62" width="10" height="70" fill="#c9ced4" />
+      <path d="M226 132h10l-5 14z" fill="#c9ced4" />
+      <path d="M236 70h12M236 80h7M236 90h12M236 100h7M236 110h12M236 120h7" stroke="#1b2026" stroke-width="2" />
+      <text x="246" y="56" text-anchor="middle" font-family="'Chakra Petch', monospace" font-weight="700" font-size="15" fill="#1b2026">2.0 mm</text>
+      <path d="M190 82 L222 82" stroke="#d7261e" stroke-width="3" stroke-dasharray="5 4" />
+    </g>
+  )}
+
+  {kind === 'coolant' && (
+    <g>
+      <rect x="96" y="44" width="128" height="120" rx="14" fill="#e6e9ec" fill-opacity="0.18" stroke="#c9ced4" stroke-width="3" />
+      <rect x="99" y="118" width="122" height="43" rx="10" fill="#8a5a2b" />
+      <rect x="138" y="28" width="44" height="18" rx="4" fill="#d7261e" />
+      <path d="M224 78h18M224 110h18" stroke="#c9ced4" stroke-width="3" />
+      <text x="248" y="83" font-family="'Chakra Petch', monospace" font-weight="700" font-size="13" fill="#e6e9ec">MAX</text>
+      <text x="248" y="115" font-family="'Chakra Petch', monospace" font-weight="700" font-size="13" fill="#f0a020">MIN</text>
+      <path d="M60 120 L92 128" stroke="#f0a020" stroke-width="3" />
+      <circle cx="56" cy="119" r="6" fill="#f0a020" />
+    </g>
+  )}
+
+  {kind === 'wiper' && (
+    <g>
+      <path d="M0 200 L320 30 L320 200 Z" fill="#5b7184" opacity="0.4" />
+      <path d="M40 150 L280 70" stroke="#14181c" stroke-width="12" stroke-linecap="round" />
+      <path d="M44 160 L284 80" stroke="#0e1114" stroke-width="5" stroke-linecap="round" />
+      <path d="M110 136 l6 10 M150 124 l-4 11 M196 108 l5 10 M236 96 l-3 10" stroke="#d7261e" stroke-width="2.5" />
+      <circle cx="170" cy="118" r="38" fill="none" stroke="#f0a020" stroke-width="3" stroke-dasharray="6 5" />
+    </g>
+  )}
+
+  {kind === 'filter' && (
+    <g>
+      <rect x="34" y="52" width="118" height="96" rx="4" fill="#7c6a50" />
+      {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => <path d={`M${44 + i * 10} 58 v84`} stroke="#5d4e3a" stroke-width="4" />)}
+      <rect x="170" y="52" width="118" height="96" rx="4" fill="#eef0f1" />
+      {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => <path d={`M${180 + i * 10} 58 v84`} stroke="#c9ced4" stroke-width="4" />)}
+      <text x="93" y="172" text-anchor="middle" font-family="'Chakra Petch', monospace" font-weight="700" font-size="13" fill="#f0a020">OLD</text>
+      <text x="229" y="172" text-anchor="middle" font-family="'Chakra Petch', monospace" font-weight="700" font-size="13" fill="#6fd3c4">NEW</text>
+    </g>
+  )}
+
+  {kind === 'engine' && (
+    <g>
+      <rect x="54" y="60" width="150" height="90" rx="8" fill="#4a5058" />
+      <rect x="66" y="48" width="126" height="22" rx="5" fill="#6b737c" />
+      {[0, 1, 2, 3].map((i) => <circle cx={86 + i * 28} cy="59" r="6" fill="#1b2026" />)}
+      <rect x="216" y="70" width="64" height="44" rx="6" fill="#1b2026" stroke="#6b737c" stroke-width="2" />
+      <text x="248" y="98" text-anchor="middle" font-family="'Chakra Petch', monospace" font-weight="700" font-size="12" fill="#d7261e">+ 12V −</text>
+      <circle cx="240" cy="140" r="16" fill="#e6e9ec" fill-opacity="0.2" stroke="#c9ced4" stroke-width="3" />
+      <path d="M204 104 C 220 120 232 128 240 124" stroke="#1b2026" stroke-width="6" fill="none" />
+      <path d="M80 100h96M80 118h96" stroke="#3a4048" stroke-width="5" />
+    </g>
+  )}
+
+  {kind === 'battery' && (
+    <g>
+      {Array.from({ length: 14 }, (_, i) => {
+        const h = [62, 64, 63, 65, 62, 64, 61, 63, 64, 62, 63, 65, 64, 63][i];
+        return (
+          <g>
+            <rect x={28 + i * 19} y={150 - h * 1.6} width="13" height={h * 1.6} rx="2" fill={i === 6 ? '#f0a020' : '#6fd3c4'} />
+          </g>
+        );
+      })}
+      <path d="M22 150h278" stroke="#c9ced4" stroke-width="2" />
+      <path d="M22 50h278" stroke="#c9ced4" stroke-opacity="0.4" stroke-dasharray="4 4" />
+      <text x="26" y="40" font-family="'Chakra Petch', monospace" font-weight="700" font-size="13" fill="#e6e9ec">HV BLOCKS 1–14 · Δ 0.2 V</text>
+      <text x="26" y="176" font-family="'Chakra Petch', monospace" font-weight="700" font-size="13" fill="#6fd3c4">HEALTH 86/100</text>
+    </g>
+  )}
+
+  {kind === 'ac' && (
+    <g>
+      {[[105, '#1f6fd1', 'LOW', 38], [215, '#d7261e', 'HIGH', 52]].map(([cx, c, l, deg]) => (
+        <g>
+          <circle cx={cx as number} cy="96" r="54" fill="#eef0f1" stroke={c as string} stroke-width="6" />
+          <path d={`M${(cx as number) - 38} 110 A40 40 0 1 1 ${(cx as number) + 38} 110`} fill="none" stroke="#9aa3ad" stroke-width="2" stroke-dasharray="2 5" />
+          <path d={`M${cx} 96 L${(cx as number) - 30 + (deg as number)} 64`} stroke="#1b2026" stroke-width="3.5" stroke-linecap="round" />
+          <circle cx={cx as number} cy="96" r="5" fill="#1b2026" />
+          <text x={cx as number} y="130" text-anchor="middle" font-family="'Chakra Petch', monospace" font-weight="700" font-size="13" fill="#1b2026">{l}</text>
+        </g>
+      ))}
+      <path d="M105 150 V176 H215 V150" stroke="#1f6fd1" stroke-width="4" fill="none" />
+    </g>
+  )}
+
+  {kind === 'tyre' && (
+    <g>
+      <rect x="20" y="40" width="280" height="110" rx="12" fill="#14181c" />
+      {Array.from({ length: 9 }, (_, i) => (
+        <path d={`M${44 + i * 30} 40 l-12 110`} stroke="#2e353c" stroke-width="8" />
+      ))}
+      <path d="M20 95h280" stroke="#2e353c" stroke-width="10" />
+      <rect x="150" y="18" width="20" height="96" fill="#c9ced4" />
+      <rect x="132" y="8" width="56" height="20" rx="3" fill="#6fd3c4" />
+      <text x="160" y="23" text-anchor="middle" font-family="'Chakra Petch', monospace" font-weight="700" font-size="12" fill="#1b2026">6.5 mm</text>
+      <text x="30" y="180" font-family="'Chakra Petch', monospace" font-weight="700" font-size="13" fill="#6fd3c4">EVEN WEAR · ALIGNED</text>
+    </g>
+  )}
+
+  {kind === 'done' && (
+    <g>
+      <path d="M0 150h320v50H0z" fill="#2a333c" />
+      <path d="M30 175h40M110 175h40M190 175h40M270 175h40" stroke="#f0a020" stroke-width="4" />
+      <path d="M60 128 C60 116 68 112 80 110 L112 106 L138 86 C144 82 150 80 160 80 L214 80 C224 80 230 84 236 90 L256 106 L272 110 C282 112 288 118 288 128 L288 138 H60 Z" fill="#24415f" stroke="#0f1418" stroke-width="2" />
+      <path d="M124 106 L144 90 C148 87 152 86 160 86 L182 86 V106 Z M190 86 L212 86 C220 86 225 89 230 94 L244 106 H190 Z" fill="#0f1418" opacity="0.8" />
+      <circle cx="104" cy="140" r="16" fill="#0f1418" /><circle cx="104" cy="140" r="8" fill="#c9ced4" />
+      <circle cx="248" cy="140" r="16" fill="#0f1418" /><circle cx="248" cy="140" r="8" fill="#c9ced4" />
+      <path d="M180 50 l4 -10 4 10 10 4 -10 4 -4 10 -4 -10 -10 -4z M240 62 l3 -7 3 7 7 3 -7 3 -3 7 -3 -7 -7 -3z" fill="#eef0f1" />
+      <circle cx="56" cy="56" r="20" fill="#0d7480" /><path d="M46 56 l7 7 13 -14" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+  )}
+
+  <!-- camera HUD -->
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.75" stroke-width="2">
+    <path d="M10 26V10h16M294 10h16v16M310 174v16h-16M26 190H10v-16" />
+  </g>
+  {stamp && (
+    <g>
+      <rect x="14" y="14" width={stamp.length * 7.4 + 16} height="20" rx="3" fill="#000" fill-opacity="0.45" />
+      <text x="22" y="28" font-family="'Chakra Petch', monospace" font-size="12" font-weight="600" fill="#ffffff">{stamp}</text>
+    </g>
+  )}
+</svg>

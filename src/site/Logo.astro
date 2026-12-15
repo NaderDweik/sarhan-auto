@@ -1,0 +1,74 @@
+---
+import { mark } from './mark';
+
+interface Props {
+  lang: 'en' | 'ar';
+  tone?: 'default' | 'light';
+  size?: number;
+}
+
+const { lang, tone = 'default', size = 40 } = Astro.props;
+const isAr = lang === 'ar';
+const name = isAr ? 'سرحان' : 'SARHAN';
+const sub = isAr ? 'لصيانة السيارات' : 'AUTO CARE';
+---
+
+<span class:list={['sa-brandlogo', tone === 'light' && 'is-light', isAr && 'is-ar']} style={`--bl-size:${size}px`}>
+  <span class="sa-brandlogo__mark" aria-hidden="true" set:html={mark} />
+  <span class="sa-brandlogo__type">
+    <span class="sa-brandlogo__name">{name}</span>
+    <span class="sa-brandlogo__sub">{sub}</span>
+  </span>
+</span>
+
+<style>
+  .sa-brandlogo {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--bl-size) * 0.22);
+    line-height: 1;
+    color: #1b2026;
+  }
+  .sa-brandlogo__mark {
+    display: block;
+    flex: none;
+    width: var(--bl-size);
+    height: var(--bl-size);
+  }
+  .sa-brandlogo__mark :global(svg) { display: block; width: 100%; height: 100%; }
+  .sa-brandlogo__type { display: grid; row-gap: calc(var(--bl-size) * 0.07); }
+  .sa-brandlogo__name {
+    font-family: 'Barlow Condensed', 'Noto Kufi Arabic', sans-serif;
+    font-weight: 800;
+    font-style: italic;
+    font-size: calc(var(--bl-size) * 0.72);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .sa-brandlogo__sub {
+    font-family: 'Barlow', sans-serif;
+    font-weight: 700;
+    font-size: calc(var(--bl-size) * 0.2);
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: #d7261e;
+    white-space: nowrap;
+  }
+  .sa-brandlogo.is-light { color: #eceef0; }
+  .sa-brandlogo.is-light .sa-brandlogo__sub { color: #f0a020; }
+  .sa-brandlogo.is-ar .sa-brandlogo__name {
+    font-family: 'Noto Kufi Arabic', sans-serif;
+    font-style: normal;
+    font-weight: 800;
+    font-size: calc(var(--bl-size) * 0.6);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .sa-brandlogo.is-ar .sa-brandlogo__sub {
+    font-family: 'Almarai', sans-serif;
+    font-weight: 700;
+    font-size: calc(var(--bl-size) * 0.26);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+</style>

@@ -1,0 +1,47 @@
+{
+  "hero": {
+    "id": "iFQpqbLMOFU",
+    "raw": "https://images.unsplash.com/photo-1625047509168-a7026f36de04",
+    "w": 3855,
+    "h": 3855,
+    "color": "#262626",
+    "blur": "LNDADZM{%g%N_NIVtRWB?bRjoeof",
+    "alt": {
+      "en": "A mechanic working under the raised hood of an SUV in a clean garage bay",
+      "ar": "فنّي ميكانيكا يعمل تحت غطاء محرك سيارة دفع رباعي داخل ورشة نظيفة"
+    },
+    "author": "Kate Ibragimova",
+    "authorUrl": "https://unsplash.com/@kateibragimova",
+    "link": "https://unsplash.com/photos/black-suv-in-a-garage-iFQpqbLMOFU"
+  },
+  "bay-tyre": {
+    "id": "tLEUi4OaQmQ",
+    "raw": "https://images.unsplash.com/photo-1657307913178-97cb5a4d0cd7",
+    "w": 6000,
+    "h": 4000,
+    "color": "#404040",
+    "blur": "LICP@e~qxut74nIURjWBWBayj[WB",
+    "alt": {
+      "en": "Close-up of a tyre tread pattern during inspection",
+      "ar": "لقطة قريبة لنقشة وجه الإطار أثناء الفحص"
+    },
+    "author": "Yvette S",
+    "authorUrl": "https://unsplash.com/@photography_yeti",
+    "link": "https://unsplash.com/photos/a-close-up-of-a-tire-tLEUi4OaQmQ"
+  },
+  "bay-engine": {
+    "id": "aXxu0nVMGmk",
+    "raw": "https://images.unsplash.com/photo-1686082307524-c89fb0bfadde",
+    "w": 6000,
+    "h": 4000,
+    "color": "#262626",
+    "blur": "L78E6$9Fx]M{_N00xvMx_ND%-:M_",
+    "alt": {
+      "en": "A clean engine bay with the hood open",
+      "ar": "حجرة محرك نظيفة وغطاء المحرك مفتوح"
+    },
+    "author": "igor constantino",
+    "authorUrl": "https://unsplash.com/@igoorconstantino",
+    "link": "https://unsplash.com/photos/the-engine-compartment-of-a-car-with-its-hood-open-aXxu0nVMGmk"
+  }
+}

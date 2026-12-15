@@ -1,0 +1,39 @@
+---
+// Semicircular dashboard gauge. `value` is 0..1; the needle is a <g data-sa-needle> the script can rotate.
+interface Props { value: number; readout?: string; label?: string; class?: string; dark?: boolean; }
+const { value, readout = '', label, class: cls = '', dark = false } = Astro.props;
+const deg = -90 + 180 * Math.max(0, Math.min(1, value));
+const cx = 100;
+const cy = 100;
+const ticks = Array.from({ length: 31 }, (_, i) => {
+  const a = Math.PI + (Math.PI * i) / 30;
+  const major = i % 5 === 0;
+  const r1 = major ? 70 : 75;
+  const r2 = 82;
+  return {
+    x1: cx + r1 * Math.cos(a), y1: cy + r1 * Math.sin(a),
+    x2: cx + r2 * Math.cos(a), y2: cy + r2 * Math.sin(a), major,
+  };
+});
+const arc = (from: number, to: number, r: number) => {
+  const a1 = Math.PI + Math.PI * from;
+  const a2 = Math.PI + Math.PI * to;
+  return `M${(cx + r * Math.cos(a1)).toFixed(2)} ${(cy + r * Math.sin(a1)).toFixed(2)} A${r} ${r} 0 0 1 ${(cx + r * Math.cos(a2)).toFixed(2)} ${(cy + r * Math.sin(a2)).toFixed(2)}`;
+};
+const ink = dark ? '#eceef0' : '#1b2026';
+---
+<svg class:list={['sa-gauge', cls]} viewBox="0 0 200 142" direction="ltr" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}>
+  <path d={arc(0, 1, 90)} fill="none" stroke={ink} stroke-opacity="0.12" stroke-width="10" />
+  <path d={arc(0, 0.6, 90)} fill="none" stroke="#0d7480" stroke-width="10" />
+  <path d={arc(0.6, 0.85, 90)} fill="none" stroke="#f0a020" stroke-width="10" />
+  <path d={arc(0.85, 1, 90)} fill="none" stroke="#d7261e" stroke-width="10" />
+  {ticks.map((t) => (
+    <line x1={t.x1.toFixed(2)} y1={t.y1.toFixed(2)} x2={t.x2.toFixed(2)} y2={t.y2.toFixed(2)} stroke={ink} stroke-opacity={t.major ? 0.75 : 0.35} stroke-width={t.major ? 2 : 1} />
+  ))}
+  <g class="sa-gauge__needle" data-sa-needle data-deg={deg} style={`transform: rotate(${deg}deg)`}>
+    <path d="M100 100 L97 96 L100 24 L103 96 Z" fill="#d7261e" />
+  </g>
+  <circle cx="100" cy="100" r="9" fill={ink} />
+  <circle cx="100" cy="100" r="3.5" fill="#d7261e" />
+  {readout && <text x="100" y="136" text-anchor="middle" class="sa-gauge__val" fill={ink} data-sa-gauge-val>{readout}</text>}
+</svg>
