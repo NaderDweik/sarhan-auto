@@ -45,6 +45,7 @@ export const meta: DemoMeta = {
       'Session booking with a code in one short form',
       'Guests move or cancel a session with a code or a private link',
       'A staff desk with a safe sign-in and today at a glance',
+      'Day board for the team with one-press check-in',
     ],
     ar: [
       'متتبّع تصليح مباشر برقم الطلب والتحقق من الموبايل',
@@ -73,6 +74,7 @@ export const meta: DemoMeta = {
       'حجز الجلسات بنموذج قصير مع رمز للحجز',
       'نقل حجز الجلسة أو إلغاؤه برمز أو رابط خاص',
       'مكتب للفريق بتسجيل دخول آمن وملخص لليوم',
+      'لوحة يومية للفريق مع تسجيل الوصول بضغطة',
     ],
   },
   views: ['', 'services', 'book', 'track', 'about', 'warning-lights', 'garage', 'fuel-log', 'noise-finder', 'tyre-tool', 'repair-or-replace', 'trip-check', 'used-car-inspection', 'ownership-cost', 'parts-explainer', 'car-passport', 'courtesy-car', 'year-on-the-road', '404', 'comfort', 'offline', 'privacy', 'sessions', 'manage', 'desk'],
