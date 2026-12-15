@@ -2,6 +2,7 @@
 const en = {
   kicker: 'My garage',
   footerLink: 'My garage',
+  passportLink: 'Make a passport for a buyer',
   servicesLink: 'Save your cars and their service history',
   title: 'Keep every car in one place',
   lead: 'Save your cars, their mileage and their service history. Everything stays on this device.',
@@ -50,6 +51,7 @@ const en = {
 const ar: typeof en = {
   kicker: 'كراجي',
   footerLink: 'كراجي',
+  passportLink: 'أنشئ جواز سيارة لمشتري',
   servicesLink: 'احفظ سياراتك وسجل صيانتها',
   title: 'كل سياراتك في مكان واحد',
   lead: 'احفظ سياراتك وقراءات عدّاداتها وسجل صيانتها. كل شيء يبقى على هذا الجهاز.',
