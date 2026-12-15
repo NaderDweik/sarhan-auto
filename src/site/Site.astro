@@ -30,6 +30,8 @@ import WarningLights from '../features/warning-lights/WarningLights.astro';
 import { strings as wlStrings } from '../features/warning-lights/strings';
 import Garage from '../features/garage/Garage.astro';
 import { strings as garStrings } from '../features/garage/strings';
+import FuelLog from '../features/fuel-log/FuelLog.astro';
+import { strings as fuelStrings } from '../features/fuel-log/strings';
 
 interface Props { lang: 'en' | 'ar'; }
 const { lang } = Astro.props;
@@ -73,6 +75,7 @@ const ph = photosFor('sarhan-auto');
 const carPh = (j: Job) => ph[`car-${j.model}`];
 const W = wlStrings[lang];
 const G = garStrings[lang];
+const F = fuelStrings[lang];
 ---
 
 <div class="sa" data-sa data-lang={lang}>
@@ -467,6 +470,7 @@ const G = garStrings[lang];
           <div class="sa-tools">
             <a class="sa-btn sa-btn--ghost" href="#/warning-lights"><Icon name="search" />{W.servicesLink}</a>
             <a class="sa-btn sa-btn--ghost" href="#/garage"><Icon name="gauge" size={18} />{G.servicesLink}</a>
+            <a class="sa-btn sa-btn--ghost" href="#/fuel-log"><Icon name="check" size={18} />{F.servicesLink}</a>
           </div>
         </section>
       </div>
@@ -1156,6 +1160,7 @@ const G = garStrings[lang];
     </section>
     <WarningLights lang={lang} phone={t.footer.phone} />
     <Garage lang={lang} />
+    <FuelLog lang={lang} />
   </main>
 
   <!-- ============ FOOTER ============ -->
@@ -1192,6 +1197,7 @@ const G = garStrings[lang];
             {t.nav.items.map((i) => <li><a href={navHref(i.id)}>{i.label}</a></li>)}
             <li><a href="#/warning-lights">{W.footerLink}</a></li>
             <li><a href="#/garage">{G.footerLink}</a></li>
+            <li><a href="#/fuel-log">{F.footerLink}</a></li>
           </ul>
         </div>
       </div>
