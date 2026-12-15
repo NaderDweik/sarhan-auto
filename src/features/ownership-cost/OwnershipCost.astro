@@ -1,0 +1,219 @@
+---
+// View #/ownership-cost: what a car costs in a year, by category, with a fill-in from the fuel log.
+import { strings } from './strings';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const copy = JSON.stringify(s);
+const fields = ['km', 'lPer100', 'price', 'service', 'insurance', 'licence', 'repairs', 'valueNow', 'valueNext'] as const;
+const money = new Set(['price', 'service', 'insurance', 'licence', 'repairs', 'valueNow', 'valueNext']);
+---
+<section class="sa-view sa-oc" data-view="ownership-cost" aria-labelledby="sa-h-oc" hidden>
+  <header class="sa-phead">
+    <div class="sa-wrap">
+      <p class="sa-kicker" data-rv>{s.kicker}</p>
+      <h1 class="sa-ptitle" id="sa-h-oc" tabindex="-1" data-rv>{s.title}</h1>
+      <p class="sa-lede" data-rv>{s.lead}</p>
+    </div>
+  </header>
+
+  <div class="sa-wrap sa-oc__in" data-oc data-oc-copy={copy} data-rv>
+    <form class="sa-panel sa-oc__card" data-oc-form novalidate aria-labelledby="sa-h-oc-form">
+      <h2 class="sa-h3" id="sa-h-oc-form">{s.formTitle}</h2>
+      <button class="sa-btn sa-btn--ghost sa-oc__fill" type="button" data-oc-fill hidden>{s.fillLog}</button>
+      <p class="sa-oc__help" data-oc-fill-help hidden>{s.fillLogHelp}</p>
+      <div class="sa-oc__row">
+        {fields.slice(0, 2).map((f) => (
+          <div class="sa-oc__field">
+            <label for={`sa-oc-${f}`}>{s.labels[f]}</label>
+            <input id={`sa-oc-${f}`} name={f} type="text" inputmode="decimal" autocomplete="off" maxlength={f === 'km' ? 6 : 4} dir="ltr" aria-describedby={`sa-oc-err-${f}`} />
+            <p class="sa-oc__err" id={`sa-oc-err-${f}`} data-oc-err={f} hidden>{s.errs[f]}</p>
+          </div>
+        ))}
+      </div>
+      {fields.slice(2).map((f) => (
+        <div class="sa-oc__field">
+          <label for={`sa-oc-${f}`}>{s.labels[f]}</label>
+          <input id={`sa-oc-${f}`} name={f} type="text" inputmode="decimal" autocomplete="off" maxlength={money.has(f) ? 12 : 4} dir="ltr" aria-describedby={`sa-oc-err-${f}`} />
+          <p class="sa-oc__err" id={`sa-oc-err-${f}`} data-oc-err={f} hidden>{s.errs[f]}</p>
+        </div>
+      ))}
+      <p class="sa-oc__help">{s.serviceNote}</p>
+    </form>
+
+    <section class="sa-panel sa-oc__card" aria-labelledby="sa-h-oc-out">
+      <h2 class="sa-h3" id="sa-h-oc-out">{s.resultTitle}</h2>
+      <div class="sa-oc__out" aria-live="polite" data-oc-out>
+        <p class="sa-oc__help">{s.pending}</p>
+      </div>
+      <p class="sa-oc__help">{s.disclaimer}</p>
+    </section>
+  </div>
+</section>
+
+<script>
+  import { breakdown, makePlan, type Raw } from './logic';
+  import { fmtJod } from '../repair-or-replace/logic';
+  import { readFuel, summarise } from '../fuel-log/logic';
+
+  const root = document.querySelector<HTMLElement>('[data-oc]');
+  if (root) {
+    let c: any;
+    try {
+      c = JSON.parse(root.dataset.ocCopy ?? '{}');
+    } catch {
+      c = null;
+    }
+    const form = root.querySelector<HTMLFormElement>('[data-oc-form]');
+    const out = root.querySelector<HTMLElement>('[data-oc-out]');
+    const fillBtn = root.querySelector<HTMLButtonElement>('[data-oc-fill]');
+    const fillHelp = root.querySelector<HTMLElement>('[data-oc-fill-help]');
+    if (c && form && out && fillBtn && fillHelp) {
+      const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) => {
+        const n = document.createElement(tag);
+        if (text !== undefined) n.textContent = text;
+        return n;
+      };
+      const fill = (t: string, vars: Record<string, string | number>) =>
+        t.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+      const input = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+      const names = ['km', 'lPer100', 'price', 'service', 'insurance', 'licence', 'repairs', 'valueNow', 'valueNext'] as const;
+
+      // Saved fuel log on this device: average consumption. The price is left to the driver, because
+      // the log's spend includes a fill whose litres are not counted in the distance.
+      let logged: string | null = null;
+      try {
+        const sum = summarise(readFuel(JSON.parse(window.localStorage.getItem('sarhan:fuel') ?? 'null')));
+        if (sum.lPer100 !== null && sum.litres > 0) {
+          logged = sum.lPer100.toFixed(1);
+        }
+      } catch {
+        logged = null;
+      }
+      if (logged) {
+        fillBtn.hidden = false;
+        fillHelp.hidden = false;
+        fillBtn.addEventListener('click', () => {
+          if (!logged) return;
+          if (input('lPer100').value.trim() === '') input('lPer100').value = logged;
+          render();
+        });
+      }
+
+      const render = () => {
+        root.querySelectorAll<HTMLElement>('[data-oc-err]').forEach((p) => {
+          p.hidden = true;
+        });
+        for (const n of names) input(n).removeAttribute('aria-invalid');
+        out.replaceChildren();
+
+        const raw = Object.fromEntries(names.map((n) => [n, input(n).value])) as unknown as Raw;
+        const r = makePlan(raw);
+        if (!r.ok) {
+          // Name the bad field only once it has something typed in; blanks just mean "not yet".
+          const bad = input(r.field);
+          if (bad.value.trim() !== '') {
+            bad.setAttribute('aria-invalid', 'true');
+            root.querySelector<HTMLElement>(`[data-oc-err="${r.field}"]`)!.hidden = false;
+            out.append(el('p', c.fixField));
+          } else {
+            out.append(el('p', c.pending));
+          }
+          out.lastElementChild!.className = 'sa-oc__help';
+          return;
+        }
+
+        const b = breakdown(r.value);
+        const head = el('dl');
+        head.className = 'sa-oc__totals';
+        const add = (label: string, value: string, cur?: string) => {
+          const d = el('div');
+          const dd = el('dd');
+          const num = el('bdi', value);
+          num.style.whiteSpace = 'nowrap';
+          dd.append(num);
+          if (cur) dd.append(' ', cur);
+          d.append(el('dt', label), dd);
+          head.append(d);
+        };
+        add(c.total, fmtJod(b.totalFils), c.cur);
+        add(c.monthly, fmtJod(b.monthlyFils), c.cur);
+        add(c.perKm, fmtJod(b.filsPerKm));
+        out.append(head);
+
+        const list = el('ul');
+        list.className = 'sa-oc__bars';
+        for (const item of b.items) {
+          const li = el('li');
+          const top = el('div');
+          top.className = 'sa-oc__bar-top';
+          top.append(el('span', c.cats[item.category]), el('span', `${fmtJod(item.fils)} ${c.cur} · ${item.pct}%`));
+          const track = el('div');
+          track.className = 'sa-oc__track';
+          track.setAttribute('aria-hidden', 'true');
+          const bar = el('span');
+          bar.style.width = `${item.pct}%`;
+          track.append(bar);
+          li.append(top, track);
+          list.append(li);
+        }
+        out.append(list);
+        out.append(el('p', fill(c.litres, { litres: b.litres, services: b.services })));
+        out.lastElementChild!.className = 'sa-oc__help';
+        if (r.value.valueLostFils === null) {
+          out.append(el('p', c.valueNote));
+          out.lastElementChild!.className = 'sa-oc__help';
+        }
+      };
+
+      form.addEventListener('input', render);
+      form.addEventListener('submit', (e) => e.preventDefault());
+      render();
+    }
+  }
+</script>
+
+<style is:global>
+  .sa-oc__in {
+    display: grid;
+    gap: 18px;
+    padding-block: clamp(30px, 4vw, 52px) clamp(40px, 5vw, 64px);
+  }
+  @media (min-width: 900px) {
+    .sa-oc__in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  }
+  .sa-oc__card { display: grid; gap: 14px; min-width: 0; align-content: start; }
+  .sa-oc__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .sa-oc__field { display: grid; gap: 6px; min-width: 0; }
+  .sa-oc__field label { font-weight: 600; font-size: 14px; color: var(--mute); }
+  .sa-oc input {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    font: inherit;
+    font-family: var(--fn);
+    color: var(--ink);
+    background: var(--white);
+    border: 1px solid var(--mute-2);
+    border-radius: 8px;
+  }
+  .sa-oc input:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  .sa-oc input[aria-invalid="true"] { border-color: var(--err); }
+  .sa-oc__help { color: var(--mute); font-size: 14px; }
+  .sa-oc__err { color: var(--err); font-weight: 600; font-size: 14px; }
+  .sa-oc__err[hidden] { display: none; }
+  .sa-oc__fill { justify-self: start; }
+  .sa-oc__fill[hidden] { display: none; }
+  .sa-oc__out { display: grid; gap: 14px; min-height: 3em; }
+  .sa-oc__totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
+  .sa-oc__totals > div { display: grid; gap: 4px; padding: 12px; background: var(--paper-2); border-radius: 10px; min-width: 0; }
+  .sa-oc__totals dt { color: var(--mute); font-size: 13px; }
+  .sa-oc__totals dd { margin: 0; font-family: var(--fn); font-weight: 600; font-size: 17px; }
+  .sa-oc__bars { display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; }
+  .sa-oc__bar-top { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--ink); }
+  .sa-oc__bar-top span:last-child { font-family: var(--fn); font-weight: 600; white-space: nowrap; }
+  .sa-oc__track { height: 10px; background: var(--paper); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+  .sa-oc__track span { display: block; height: 100%; background: var(--red); border-radius: 999px; }
+  @media (prefers-reduced-motion: no-preference) { .sa-oc__track span { transition: width 0.25s ease; } }
+</style>
