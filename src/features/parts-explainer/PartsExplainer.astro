@@ -1,0 +1,158 @@
+---
+// View #/parts-explainer: a car drawing with numbered parts. Tap a part to read what it does and when it is replaced.
+import { PARTS, VIEW_H, VIEW_W, place } from './logic';
+import { strings } from './strings';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const hrefs = { 'tyre-tool': '#/tyre-tool', 'warning-lights': '#/warning-lights', book: '#/book' };
+const linkText = { 'tyre-tool': s.linkTyre, 'warning-lights': s.linkLights, book: s.linkBook };
+const copy = JSON.stringify({ ...s, hrefs, linkText });
+---
+<section class="sa-view sa-pe" data-view="parts-explainer" aria-labelledby="sa-h-pe" hidden>
+  <header class="sa-phead">
+    <div class="sa-wrap">
+      <p class="sa-kicker" data-rv>{s.kicker}</p>
+      <h1 class="sa-ptitle" id="sa-h-pe" tabindex="-1" data-rv>{s.title}</h1>
+      <p class="sa-lede" data-rv>{s.lead}</p>
+    </div>
+  </header>
+
+  <div class="sa-wrap sa-pe__in" data-pe data-pe-copy={copy} data-rv>
+    <div class="sa-panel sa-pe__stage">
+      <div class="sa-pe__fig">
+        <svg class="sa-pe__svg" viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} role="img" aria-label={s.drawingLabel} preserveAspectRatio="xMidYMid meet">
+          <path d="M30 215 V180 Q30 165 48 160 L110 140 L170 98 Q190 84 220 82 L400 82 Q440 84 465 110 L520 142 Q570 152 570 185 V215 Z" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="3" />
+          <path d="M200 112 L232 94 L345 94 L345 132 L200 132 Z" fill="var(--line)" />
+          <path d="M362 94 L440 116 L458 132 L362 132 Z" fill="var(--line)" />
+          <circle cx="160" cy="215" r="38" fill="var(--ink)" />
+          <circle cx="160" cy="215" r="18" fill="var(--mute-2)" />
+          <circle cx="460" cy="215" r="38" fill="var(--ink)" />
+          <circle cx="460" cy="215" r="18" fill="var(--mute-2)" />
+          {PARTS.map((p) => (
+            <line x1={p.x} y1={p.y} x2={p.tx} y2={p.ty} stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="4 4" />
+          ))}
+        </svg>
+        {PARTS.map((p, i) => (
+          <button type="button" class="sa-pe__tap" style={`left:${place(p).left}%;top:${place(p).top}%`} data-pe-part={p.id} aria-pressed="false" aria-label={`${i + 1}. ${s.parts[p.id as keyof typeof s.parts].name}`}>{i + 1}</button>
+        ))}
+      </div>
+      <div class="sa-pe__panel" id="sa-pe-panel" aria-live="polite" data-pe-panel>
+        <p class="sa-pe__help">{s.pick}</p>
+      </div>
+    </div>
+
+    <section class="sa-panel sa-pe__list" aria-labelledby="sa-h-pe-list">
+      <h2 class="sa-h3" id="sa-h-pe-list">{s.listTitle}</h2>
+      <ul class="sa-pe__items">
+        {PARTS.map((p, i) => (
+          <li><button type="button" class="sa-pe__item" data-pe-part={p.id} aria-pressed="false"><span class="sa-pe__num">{i + 1}</span>{s.parts[p.id as keyof typeof s.parts].name}</button></li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</section>
+
+<script>
+  import { PARTS } from './logic';
+
+  const root = document.querySelector<HTMLElement>('[data-pe]');
+  if (root) {
+    let c: any;
+    try {
+      c = JSON.parse(root.dataset.peCopy ?? '{}');
+    } catch {
+      c = null;
+    }
+    const panel = root.querySelector<HTMLElement>('[data-pe-panel]');
+    if (c && panel) {
+      const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) => {
+        const n = document.createElement(tag);
+        if (text !== undefined) n.textContent = text;
+        return n;
+      };
+      const buttons = root.querySelectorAll<HTMLButtonElement>('[data-pe-part]');
+
+      const show = (id: string) => {
+        const part = PARTS.find((p) => p.id === id);
+        const copyPart = c.parts[id];
+        if (!part || !copyPart) return;
+        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pePart === id)));
+        panel.replaceChildren();
+        panel.append(el('h2', copyPart.name));
+        panel.lastElementChild!.className = 'sa-pe__name';
+        const what = el('h3', c.whatItDoes);
+        const does = el('p', copyPart.does);
+        const when = el('h3', c.whenReplaced);
+        const whenP = el('p', copyPart.when);
+        const note = el('p', c.handbook);
+        panel.append(what, does, when, whenP, note);
+        [what, when].forEach((h) => (h.className = 'sa-pe__h'));
+        [does, whenP, note].forEach((p) => (p.className = 'sa-pe__text'));
+        note.className = 'sa-pe__help';
+        if (part.link) {
+          const a = el('a', c.linkText[part.link]);
+          a.href = c.hrefs[part.link];
+          a.className = 'sa-btn sa-btn--ghost sa-pe__go';
+          panel.append(a);
+        }
+      };
+
+      root.addEventListener('click', (e) => {
+        const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-pe-part]');
+        if (btn?.dataset.pePart) show(btn.dataset.pePart);
+      });
+    }
+  }
+</script>
+
+<style is:global>
+  .sa-pe__in { display: grid; gap: 18px; padding-block: clamp(30px, 4vw, 52px) clamp(40px, 5vw, 64px); }
+  @media (min-width: 900px) { .sa-pe__in { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; } }
+  .sa-pe__stage { display: grid; gap: 18px; min-width: 0; }
+  .sa-pe__fig { position: relative; width: 100%; aspect-ratio: 600 / 320; min-width: 0; }
+  .sa-pe__svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .sa-pe__tap {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px solid var(--white);
+    background: var(--ink);
+    color: var(--white);
+    font: inherit;
+    font-family: var(--fn);
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0;
+  }
+  .sa-pe__tap[aria-pressed="true"] { background: var(--red); color: #fff; }
+  .sa-pe__tap:focus-visible, .sa-pe__item:focus-visible, .sa-pe__go:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  .sa-pe__panel { display: grid; gap: 10px; min-height: 8em; align-content: start; }
+  .sa-pe__name { font-family: var(--fd); font-weight: var(--fdw); font-size: 26px; line-height: 1.1; margin: 0; color: var(--ink); }
+  .sa-pe__h { font-size: 14px; font-weight: 700; color: var(--mute); margin: 6px 0 0; }
+  .sa-pe__text { margin: 0; color: var(--ink); }
+  .sa-pe__help { color: var(--mute); font-size: 14px; margin: 0; }
+  .sa-pe__go { justify-self: start; margin-top: 6px; }
+  .sa-pe__list { display: grid; gap: 12px; min-width: 0; align-content: start; }
+  .sa-pe__items { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .sa-pe__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 12px;
+    font: inherit;
+    text-align: start;
+    color: var(--ink);
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .sa-pe__item[aria-pressed="true"] { border-color: var(--red); }
+  .sa-pe__num { display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%; background: var(--ink); color: var(--white); font-family: var(--fn); font-size: 13px; font-weight: 700; }
+</style>

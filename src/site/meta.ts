@@ -34,6 +34,7 @@ export const meta: DemoMeta = {
       'Trip check: a printable road-trip list by season and distance',
       'Used-car inspection: a checklist with a score and points to raise',
       'Ownership cost: fuel, service, insurance and fees for a year',
+      'Parts explainer: tap a part on the car to see what it does and when it wears',
     ],
     ar: [
       'متتبّع تصليح مباشر برقم الطلب والتحقق من الموبايل',
@@ -51,12 +52,13 @@ export const meta: DemoMeta = {
       'فحص الرحلة: قائمة قابلة للطباعة حسب الفصل والمسافة',
       'فحص السيارة المستعملة: قائمة بنتيجة ونقاط تطرحها على البائع',
       'تكلفة الملكية: الوقود والصيانة والتأمين والرسوم في السنة',
+      'أجزاء السيارة: اضغط على جزء لتعرف وظيفته ومتى يُستبدل',
     ],
   },
-  views: ['', 'services', 'book', 'track', 'about', 'warning-lights', 'garage', 'fuel-log', 'noise-finder', 'tyre-tool', 'repair-or-replace', 'trip-check', 'used-car-inspection', 'ownership-cost', '404'],
+  views: ['', 'services', 'book', 'track', 'about', 'warning-lights', 'garage', 'fuel-log', 'noise-finder', 'tyre-tool', 'repair-or-replace', 'trip-check', 'used-car-inspection', 'ownership-cost', 'parts-explainer', '404'],
   pages: {
-    en: ['Home', 'Services & prices', 'Book a service', 'Track my car', 'About', 'Warning lights', 'My garage', 'Fuel log', 'Noise finder', 'Tyre tool', 'Repair or replace', 'Trip check', 'Used-car inspection', 'Ownership cost'],
-    ar: ['الرئيسية', 'الخدمات والأسعار', 'احجز صيانة', 'تتبّع سيارتي', 'من نحن', 'أضواء التحذير', 'كراجي', 'سجل الوقود', 'كاشف الأصوات', 'أداة الإطارات', 'إصلاح أم استبدال', 'فحص الرحلة', 'فحص السيارة المستعملة', 'تكلفة الملكية'],
+    en: ['Home', 'Services & prices', 'Book a service', 'Track my car', 'About', 'Warning lights', 'My garage', 'Fuel log', 'Noise finder', 'Tyre tool', 'Repair or replace', 'Trip check', 'Used-car inspection', 'Ownership cost', 'Parts explainer'],
+    ar: ['الرئيسية', 'الخدمات والأسعار', 'احجز صيانة', 'تتبّع سيارتي', 'من نحن', 'أضواء التحذير', 'كراجي', 'سجل الوقود', 'كاشف الأصوات', 'أداة الإطارات', 'إصلاح أم استبدال', 'فحص الرحلة', 'فحص السيارة المستعملة', 'تكلفة الملكية', 'أجزاء السيارة'],
   },
   palette: [
     { name: { en: 'Racing red', ar: 'أحمر السباق' }, hex: '#d7261e' },
