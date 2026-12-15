@@ -50,6 +50,7 @@ export const meta: DemoMeta = {
       'Reminders for the team to send, written in each guest\'s language',
       'Guest cards for the team with history and notes',
       'An activity log of every change at the staff desk',
+      'Reports for the team with a spreadsheet download',
     ],
     ar: [
       'متتبّع تصليح مباشر برقم الطلب والتحقق من الموبايل',
@@ -83,6 +84,7 @@ export const meta: DemoMeta = {
       'رسائل تذكير جاهزة للإرسال بلغة كل ضيف',
       'بطاقات الضيوف للفريق مع السجل والملاحظات',
       'سجل لكل تغيير يتم من مكتب الفريق',
+      'تقارير للفريق مع تنزيل جدول بيانات',
     ],
   },
   views: ['', 'services', 'book', 'track', 'about', 'warning-lights', 'garage', 'fuel-log', 'noise-finder', 'tyre-tool', 'repair-or-replace', 'trip-check', 'used-car-inspection', 'ownership-cost', 'parts-explainer', 'car-passport', 'courtesy-car', 'year-on-the-road', '404', 'comfort', 'offline', 'privacy', 'sessions', 'manage', 'desk'],
