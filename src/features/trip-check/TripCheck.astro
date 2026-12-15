@@ -1,0 +1,185 @@
+---
+// View #/trip-check: a check list for a road trip, chosen by the season of the day and the distance.
+import { strings } from './strings';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const copy = JSON.stringify(s);
+---
+<section class="sa-view sa-tc" data-view="trip-check" aria-labelledby="sa-h-tc" hidden>
+  <header class="sa-phead">
+    <div class="sa-wrap">
+      <p class="sa-kicker" data-rv>{s.kicker}</p>
+      <h1 class="sa-ptitle" id="sa-h-tc" tabindex="-1" data-rv>{s.title}</h1>
+      <p class="sa-lede" data-rv>{s.lead}</p>
+    </div>
+  </header>
+
+  <div class="sa-wrap sa-tc__in" data-tc data-tc-copy={copy} data-rv>
+    <form class="sa-panel sa-tc__card" data-tc-form novalidate aria-labelledby="sa-h-tc-form">
+      <h2 class="sa-h3" id="sa-h-tc-form">{s.formTitle}</h2>
+      <div class="sa-tc__field">
+        <label for="sa-tc-date">{s.dateLabel}</label>
+        <input id="sa-tc-date" name="date" type="date" autocomplete="off" dir="ltr" aria-describedby="sa-tc-err-date" />
+        <p class="sa-tc__err" id="sa-tc-err-date" data-tc-err="date" hidden>{s.errDate}</p>
+      </div>
+      <div class="sa-tc__field">
+        <label for="sa-tc-km">{s.kmLabel}</label>
+        <input id="sa-tc-km" name="km" type="text" inputmode="numeric" autocomplete="off" maxlength="6" dir="ltr" placeholder="350" aria-describedby="sa-tc-err-km" />
+        <p class="sa-tc__err" id="sa-tc-err-km" data-tc-err="km" hidden>{s.errKm}</p>
+      </div>
+      <button class="sa-btn sa-btn--red sa-tc__submit" type="submit">{s.submit}</button>
+    </form>
+
+    <section class="sa-panel sa-tc__card" aria-labelledby="sa-h-tc-out">
+      <div class="sa-tc__head">
+        <h2 class="sa-h3" id="sa-h-tc-out">{s.sheetTitle}</h2>
+        <button class="sa-btn sa-btn--ghost sa-tc__print" type="button" data-tc-print hidden>{s.print}</button>
+      </div>
+      <div class="sa-tc__out" aria-live="polite" data-tc-out>
+        <p class="sa-tc__help">{s.resultEmpty}</p>
+      </div>
+    </section>
+  </div>
+</section>
+
+<script>
+  import { buildList, lengthOf, seasonOf } from './logic';
+  import { parseKm } from '../fuel-log/logic';
+
+  const root = document.querySelector<HTMLElement>('[data-tc]');
+  if (root) {
+    let c: any;
+    try {
+      c = JSON.parse(root.dataset.tcCopy ?? '{}');
+    } catch {
+      c = null;
+    }
+    const form = root.querySelector<HTMLFormElement>('[data-tc-form]');
+    const out = root.querySelector<HTMLElement>('[data-tc-out]');
+    const printBtn = root.querySelector<HTMLButtonElement>('[data-tc-print]');
+    if (c && form && out && printBtn) {
+      const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) => {
+        const n = document.createElement(tag);
+        if (text !== undefined) n.textContent = text;
+        return n;
+      };
+      const fill = (t: string, vars: Record<string, string | number>) =>
+        t.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+      const dateInput = form.elements.namedItem('date') as HTMLInputElement;
+      const kmInput = form.elements.namedItem('km') as HTMLInputElement;
+
+      printBtn.addEventListener('click', () => window.print());
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        root.querySelectorAll<HTMLElement>('[data-tc-err]').forEach((p) => {
+          p.hidden = true;
+        });
+        dateInput.removeAttribute('aria-invalid');
+        kmInput.removeAttribute('aria-invalid');
+        printBtn.hidden = true;
+        out.replaceChildren(el('p', c.resultEmpty));
+        out.lastElementChild!.className = 'sa-tc__help';
+
+        const season = seasonOf(dateInput.value);
+        const km = parseKm(kmInput.value);
+        const bad = season === null ? dateInput : km === null ? kmInput : null;
+        if (bad) {
+          bad.setAttribute('aria-invalid', 'true');
+          root.querySelector<HTMLElement>(`[data-tc-err="${bad.name}"]`)!.hidden = false;
+          bad.focus();
+          return;
+        }
+
+        const length = lengthOf(km!);
+        const groups = buildList(season!, length);
+        const count = groups.reduce((n, g) => n + g.items.length, 0);
+
+        const sheet = el('div');
+        sheet.className = 'sa-tc__sheet';
+        sheet.append(el('p', fill(c.summary, { length: c.lengths[length], season: c.seasons[season!], count })));
+        sheet.lastElementChild!.className = 'sa-tc__summary';
+        for (const g of groups) {
+          const h = el('h3', c.groups[g.group]);
+          h.className = 'sa-tc__h';
+          const ul = el('ul');
+          ul.className = 'sa-tc__list';
+          for (const item of g.items) {
+            const li = el('li');
+            const label = el('label');
+            const box = el('input');
+            box.type = 'checkbox';
+            const span = el('span', c.items[item.id]);
+            label.append(box, span);
+            li.append(label);
+            const link = c.links[item.id];
+            if (link) {
+              const a = el('a', link.label);
+              a.href = link.href;
+              a.className = 'sa-tc__link';
+              li.append(a);
+            }
+            ul.append(li);
+          }
+          sheet.append(h, ul);
+        }
+        out.replaceChildren(sheet);
+        printBtn.hidden = false;
+      });
+    }
+  }
+</script>
+
+<style is:global>
+  .sa-tc__in {
+    display: grid;
+    gap: 18px;
+    padding-block: clamp(30px, 4vw, 52px) clamp(40px, 5vw, 64px);
+  }
+  @media (min-width: 900px) {
+    .sa-tc__in { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: start; }
+  }
+  .sa-tc__card { display: grid; gap: 14px; min-width: 0; align-content: start; }
+  .sa-tc__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .sa-tc__field { display: grid; gap: 6px; min-width: 0; }
+  .sa-tc__field label { font-weight: 600; font-size: 14px; color: var(--mute); }
+  .sa-tc input[type="date"], .sa-tc input[type="text"] {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    font: inherit;
+    font-family: var(--fn);
+    color: var(--ink);
+    background: var(--white);
+    border: 1px solid var(--mute-2);
+    border-radius: 8px;
+  }
+  .sa-tc input:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  .sa-tc input[aria-invalid="true"] { border-color: var(--err); }
+  .sa-tc__help { color: var(--mute); font-size: 14px; }
+  .sa-tc__err { color: var(--err); font-weight: 600; font-size: 14px; }
+  .sa-tc__err[hidden] { display: none; }
+  .sa-tc__submit { justify-self: start; }
+  .sa-tc__print[hidden] { display: none; }
+  .sa-tc__summary { font-weight: 600; }
+  .sa-tc__h { font-family: var(--fd); font-weight: var(--fdw); font-size: 15px; letter-spacing: 0.04em; text-transform: var(--tt); color: var(--mute); margin-top: 10px; }
+  .sa-tc__list { display: grid; gap: 4px; padding: 0; margin: 0; list-style: none; }
+  .sa-tc__list li { display: grid; gap: 2px; padding-block: 4px; border-bottom: 1px solid var(--line); }
+  .sa-tc__list label { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding-block: 6px; cursor: pointer; color: var(--ink); }
+  .sa-tc__list input[type="checkbox"] { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--red); }
+  .sa-tc__list input[type="checkbox"]:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  .sa-tc__link { font-size: 14px; font-weight: 600; color: var(--red); padding-inline-start: 32px; min-height: 44px; display: inline-flex; align-items: center; }
+  @media (prefers-reduced-motion: no-preference) { .sa-tc__list label { transition: background-color 0.2s; } }
+  @media print {
+    html, body, .sa { background: #fff !important; color: #000 !important; }
+    body * { visibility: hidden; }
+    .sa-tc__sheet, .sa-tc__sheet * { visibility: visible; }
+    .sa-tc__sheet { position: absolute; top: 0; inset-inline-start: 0; width: 100%; }
+    .sa-tc__list li { border-color: #999; }
+    .sa-tc__list label, .sa-tc__summary, .sa-tc__h, .sa-tc__link { color: #000; }
+    .sa-tc__link { display: none; }
+    .sa-tc__list input[type="checkbox"] { accent-color: #000; }
+  }
+</style>

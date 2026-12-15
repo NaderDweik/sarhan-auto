@@ -35,6 +35,8 @@ import NightMode from '../features/night-mode/NightMode.astro';
 import NoiseFinder from '../features/noise-finder/NoiseFinder.astro';
 import TyreTool from '../features/tyre-tool/TyreTool.astro';
 import RepairOrReplace from '../features/repair-or-replace/RepairOrReplace.astro';
+import TripCheck from '../features/trip-check/TripCheck.astro';
+import { strings as tcStrings } from '../features/trip-check/strings';
 import { strings as rrStrings } from '../features/repair-or-replace/strings';
 import { strings as ttStrings } from '../features/tyre-tool/strings';
 import { strings as nfStrings } from '../features/noise-finder/strings';
@@ -86,6 +88,7 @@ const F = fuelStrings[lang];
 const N = nfStrings[lang];
 const T2 = ttStrings[lang];
 const RR = rrStrings[lang];
+const TC = tcStrings[lang];
 ---
 
 <div class="sa" data-sa data-lang={lang}>
@@ -495,6 +498,7 @@ const RR = rrStrings[lang];
             <a class="sa-btn sa-btn--ghost" href="#/noise-finder"><Icon name="search" />{N.servicesLink}</a>
             <a class="sa-btn sa-btn--ghost" href="#/tyre-tool"><Icon name="car" size={18} />{T2.servicesLink}</a>
             <a class="sa-btn sa-btn--ghost" href="#/repair-or-replace"><Icon name="gauge" size={18} />{RR.servicesLink}</a>
+            <a class="sa-btn sa-btn--ghost" href="#/trip-check"><Icon name="car" size={18} />{TC.servicesLink}</a>
           </div>
         </section>
       </div>
@@ -1188,6 +1192,7 @@ const RR = rrStrings[lang];
     <NoiseFinder lang={lang} phone={t.footer.phone} />
     <TyreTool lang={lang} />
     <RepairOrReplace lang={lang} />
+    <TripCheck lang={lang} />
   </main>
 
   <!-- ============ FOOTER ============ -->
@@ -1228,6 +1233,7 @@ const RR = rrStrings[lang];
             <li><a href="#/noise-finder">{N.footerLink}</a></li>
             <li><a href="#/tyre-tool">{T2.footerLink}</a></li>
             <li><a href="#/repair-or-replace">{RR.footerLink}</a></li>
+            <li><a href="#/trip-check">{TC.footerLink}</a></li>
           </ul>
         </div>
       </div>
