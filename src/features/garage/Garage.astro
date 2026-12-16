@@ -1,0 +1,422 @@
+---
+// View #/garage: save several cars, their mileage and service history on this device.
+import { content } from '../../site/content';
+import { MAX_CARS } from './logic';
+import { strings } from './strings';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const copy = JSON.stringify({ ...s, unit: content[lang].common.km, maxCars: MAX_CARS });
+---
+<section class="sa-view sa-gar" data-view="garage" aria-labelledby="sa-h-garage" hidden>
+  <header class="sa-phead">
+    <div class="sa-wrap">
+      <p class="sa-kicker" data-rv>{s.kicker}</p>
+      <h1 class="sa-ptitle" id="sa-h-garage" tabindex="-1" data-rv>{s.title}</h1>
+      <p class="sa-lede" data-rv>{s.lead}</p>
+    </div>
+  </header>
+
+  <div class="sa-wrap sa-gar__in" data-gar data-gar-copy={copy} data-rv>
+    <div class="sa-gar__side">
+      <section class="sa-panel sa-gar__card" aria-labelledby="sa-h-gar-cars">
+        <h2 class="sa-h3" id="sa-h-gar-cars">{s.carsTitle}</h2>
+        <ul class="sa-gar__list" data-gar-list></ul>
+        <p class="sa-gar__empty" data-gar-empty>{s.empty}</p>
+      </section>
+
+      <form class="sa-panel sa-gar__card" data-gar-form="add" novalidate>
+        <h2 class="sa-h3">{s.addTitle}</h2>
+        <div class="sa-gar__field">
+          <label for="sa-gar-name">{s.nameLabel}</label>
+          <input id="sa-gar-name" name="name" type="text" maxlength="60" autocomplete="off" required />
+        </div>
+        <div class="sa-gar__row">
+          <div class="sa-gar__field">
+            <label for="sa-gar-year">{s.yearLabel}</label>
+            <input id="sa-gar-year" name="year" type="text" inputmode="numeric" maxlength="4" dir="ltr" required />
+          </div>
+          <div class="sa-gar__field">
+            <label for="sa-gar-km">{s.kmLabel}</label>
+            <input id="sa-gar-km" name="km" type="text" inputmode="numeric" maxlength="6" dir="ltr" required />
+          </div>
+        </div>
+        <p class="sa-gar__err" data-gar-err hidden role="alert"></p>
+        <button type="submit" class="sa-btn sa-btn--red" data-gar-submit>{s.addBtn}</button>
+      </form>
+    </div>
+
+    <div class="sa-gar__main" data-gar-main hidden>
+      <article class="sa-panel sa-gar__card">
+        <h2 class="sa-h2 sa-gar__name" data-gar-name tabindex="-1"></h2>
+        <p class="sa-gar__meta" data-gar-meta></p>
+        <p class="sa-urg" data-gar-badge hidden></p>
+        <p class="sa-gar__status" data-gar-status></p>
+
+        <form class="sa-gar__sub" data-gar-form="km" novalidate>
+          <h3 class="sa-gar__h">{s.mileTitle}</h3>
+          <div class="sa-gar__row">
+            <div class="sa-gar__field">
+              <label for="sa-gar-mile">{s.mileLabel}</label>
+              <input id="sa-gar-mile" name="km" type="text" inputmode="numeric" maxlength="6" dir="ltr" required />
+            </div>
+            <button type="submit" class="sa-btn sa-btn--ghost">{s.mileBtn}</button>
+          </div>
+          <p class="sa-gar__err" data-gar-err hidden role="alert"></p>
+        </form>
+
+        <form class="sa-gar__sub" data-gar-form="svc" novalidate>
+          <h3 class="sa-gar__h">{s.svcTitle}</h3>
+          <div class="sa-gar__row">
+            <div class="sa-gar__field">
+              <label for="sa-gar-date">{s.dateLabel}</label>
+              <input id="sa-gar-date" name="date" type="date" required />
+            </div>
+            <div class="sa-gar__field">
+              <label for="sa-gar-svc-km">{s.svcKmLabel}</label>
+              <input id="sa-gar-svc-km" name="km" type="text" inputmode="numeric" maxlength="6" dir="ltr" required />
+            </div>
+          </div>
+          <div class="sa-gar__field">
+            <label for="sa-gar-note">{s.noteLabel}</label>
+            <input id="sa-gar-note" name="note" type="text" maxlength="200" autocomplete="off" />
+          </div>
+          <p class="sa-gar__err" data-gar-err hidden role="alert"></p>
+          <button type="submit" class="sa-btn sa-btn--red">{s.svcBtn}</button>
+        </form>
+
+        <h3 class="sa-gar__h">{s.historyTitle}</h3>
+        <ol class="sa-gar__hist" data-gar-history></ol>
+        <p class="sa-gar__empty" data-gar-hist-empty>{s.historyEmpty}</p>
+
+        <button type="button" class="sa-gar__remove" data-gar-remove>{s.remove}</button>
+      </article>
+    </div>
+
+    <p class="sa-gar__live" aria-live="polite" data-gar-live></p>
+  </div>
+</section>
+
+<script>
+  import { addService, localDay, makeCar, readGarage, serviceState, updateKm, MAX_CARS, type Car } from './logic';
+
+  const KEY = 'sarhan:garage';
+  const root = document.querySelector<HTMLElement>('[data-gar]');
+
+  if (root) {
+    let copy: Record<string, any>;
+    try {
+      copy = JSON.parse(root.dataset.garCopy ?? '{}');
+    } catch {
+      copy = {};
+    }
+    const maxYear = new Date().getFullYear() + 1;
+    const fmt = (n: number) => n.toLocaleString('en-US');
+    const fill = (text: string, vars: Record<string, string | number>) =>
+      text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+    const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+
+    const $ = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel);
+    const list = $<HTMLUListElement>('[data-gar-list]')!;
+    const empty = $('[data-gar-empty]')!;
+    const main = $('[data-gar-main]')!;
+    const nameEl = $('[data-gar-name]')!;
+    const meta = $('[data-gar-meta]')!;
+    const badge = $<HTMLElement>('[data-gar-badge]')!;
+    const status = $('[data-gar-status]')!;
+    const history = $<HTMLOListElement>('[data-gar-history]')!;
+    const histEmpty = $('[data-gar-hist-empty]')!;
+    const removeBtn = $<HTMLButtonElement>('[data-gar-remove]')!;
+    const live = $('[data-gar-live]')!;
+    const addForm = $<HTMLFormElement>('[data-gar-form="add"]')!;
+    const kmForm = $<HTMLFormElement>('[data-gar-form="km"]')!;
+    const svcForm = $<HTMLFormElement>('[data-gar-form="svc"]')!;
+    const forms = [addForm, kmForm, svcForm];
+
+    const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined) n.textContent = text;
+      return n;
+    };
+
+    let cars: Car[] = [];
+    try {
+      cars = readGarage(JSON.parse(window.localStorage.getItem(KEY) ?? 'null'), maxYear);
+    } catch {
+      cars = [];
+    }
+    let selected: string | null = cars[0]?.id ?? null;
+
+    const persist = () => {
+      try {
+        window.localStorage.setItem(KEY, JSON.stringify(cars));
+      } catch {
+        say(copy.notSaved);
+      }
+    };
+    const say = (msg: string) => {
+      live.textContent = '';
+      window.setTimeout(() => (live.textContent = msg), 40);
+    };
+    const current = () => cars.find((c) => c.id === selected) ?? null;
+
+    const showErr = (form: HTMLFormElement, field: string) => {
+      const p = form.querySelector<HTMLElement>('[data-gar-err]');
+      const key = field === 'km' && form !== kmForm ? 'kmAny' : field;
+      const msg: string = copy.errors?.[key] ?? copy.errors?.km;
+      if (p) {
+        p.textContent = msg;
+        p.hidden = false;
+      }
+      form.querySelectorAll<HTMLInputElement>('input').forEach((i) => i.removeAttribute('aria-invalid'));
+      const bad = form.querySelector<HTMLInputElement>(`input[name="${field}"]`);
+      if (bad) {
+        bad.setAttribute('aria-invalid', 'true');
+        bad.focus();
+      }
+    };
+    const clearErr = (form: HTMLFormElement) => {
+      const p = form.querySelector<HTMLElement>('[data-gar-err]');
+      if (p) {
+        p.textContent = '';
+        p.hidden = true;
+      }
+      form.querySelectorAll('input[aria-invalid]').forEach((i) => i.removeAttribute('aria-invalid'));
+    };
+    const val = (form: HTMLFormElement, name: string) => String(new FormData(form).get(name) ?? '');
+
+    const renderList = () => {
+      list.replaceChildren(
+        ...cars.map((car) => {
+          const li = el('li');
+          const b = el('button', 'sa-gar__pick');
+          b.type = 'button';
+          b.dataset.id = car.id;
+          b.setAttribute('aria-pressed', String(car.id === selected));
+          b.append(el('span', 'sa-gar__pname', car.name), el('span', 'sa-gar__pmeta', `${car.year} · ${fmt(car.km)} ${copy.unit}`));
+          li.append(b);
+          return li;
+        })
+      );
+      empty.hidden = cars.length > 0;
+      const full = cars.length >= MAX_CARS;
+      addForm.querySelector<HTMLButtonElement>('[data-gar-submit]')!.disabled = full;
+      const note = addForm.querySelector<HTMLElement>('[data-gar-err]')!;
+      note.hidden = !full;
+      note.textContent = full ? fill(copy.full, { n: MAX_CARS }) : '';
+    };
+
+    const renderDetail = () => {
+      const car = current();
+      main.hidden = !car;
+      if (!car) return;
+      nameEl.textContent = car.name;
+      meta.textContent = `${car.year} · ${fmt(car.km)} ${copy.unit}`;
+      const st = serviceState(car, localDay(new Date()));
+      if (st.state === 'none') {
+        badge.hidden = true;
+        status.textContent = copy.statusNone;
+      } else if (st.state === 'ok') {
+        badge.hidden = false;
+        badge.dataset.urg = 'later';
+        badge.textContent = copy.badgeOk;
+        status.textContent = fill(copy.statusOk, { km: fmt(st.kmSince), unit: copy.unit });
+      } else {
+        badge.hidden = false;
+        badge.dataset.urg = 'soon';
+        badge.textContent = copy.badgeDue;
+        status.textContent =
+          st.reason === 'km'
+            ? fill(copy.statusDueKm, { km: fmt(st.kmSince), unit: copy.unit })
+            : copy.statusDueTime;
+      }
+      history.replaceChildren(
+        ...car.services.map((sv) => {
+          const li = el('li', 'sa-gar__item');
+          li.append(
+            el('time', 'sa-gar__date', sv.date),
+            el('span', 'sa-gar__km', `${fmt(sv.km)} ${copy.unit}`),
+            el('span', 'sa-gar__note', sv.note || '-')
+          );
+          return li;
+        })
+      );
+      histEmpty.hidden = car.services.length > 0;
+      kmForm.querySelector<HTMLInputElement>('input')!.value = String(car.km);
+    };
+
+    const renderAll = () => {
+      renderList();
+      renderDetail();
+    };
+
+    const selectCar = (id: string) => {
+      selected = id;
+      const car = current();
+      if (car) {
+        const date = svcForm.querySelector<HTMLInputElement>('input[name="date"]')!;
+        const km = svcForm.querySelector<HTMLInputElement>('input[name="km"]')!;
+        date.value = localDay(new Date());
+        km.value = String(car.km);
+      }
+      forms.forEach(clearErr);
+      renderAll();
+      nameEl.focus({ preventScroll: true });
+    };
+
+    list.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-id]');
+      if (b?.dataset.id) selectCar(b.dataset.id);
+    });
+
+    addForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      clearErr(addForm);
+      if (cars.length >= MAX_CARS) return;
+      const r = makeCar({ name: val(addForm, 'name'), year: val(addForm, 'year'), km: val(addForm, 'km') }, newId(), maxYear);
+      if (!r.ok) return showErr(addForm, r.field);
+      cars = [...cars, r.value];
+      selected = r.value.id;
+      persist();
+      addForm.reset();
+      forms.forEach(clearErr);
+      renderAll();
+      say(copy.saved);
+    });
+
+    kmForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      clearErr(kmForm);
+      const car = current();
+      if (!car) return;
+      const r = updateKm(car, val(kmForm, 'km'));
+      if (!r.ok) return showErr(kmForm, r.field);
+      cars = cars.map((c) => (c.id === car.id ? r.value : c));
+      persist();
+      renderAll();
+      say(copy.updated);
+    });
+
+    svcForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      clearErr(svcForm);
+      const car = current();
+      if (!car) return;
+      const r = addService(car, { date: val(svcForm, 'date'), km: val(svcForm, 'km'), note: val(svcForm, 'note') }, newId());
+      if (!r.ok) return r.field === 'full' ? say(copy.errors.full) : showErr(svcForm, r.field);
+      cars = cars.map((c) => (c.id === car.id ? r.value : c));
+      persist();
+      svcForm.querySelector<HTMLInputElement>('input[name="note"]')!.value = '';
+      svcForm.querySelector<HTMLInputElement>('input[name="km"]')!.value = String(r.value.km);
+      renderAll();
+      say(copy.logged);
+    });
+
+    removeBtn.addEventListener('click', () => {
+      const car = current();
+      if (!car || !window.confirm(copy.confirmRemove)) return;
+      cars = cars.filter((c) => c.id !== car.id);
+      selected = cars[0]?.id ?? null;
+      persist();
+      renderAll();
+      say(copy.removed);
+    });
+
+    renderAll();
+  }
+</script>
+
+<style is:global>
+  .sa-gar__in {
+    display: grid;
+    gap: clamp(22px, 3vw, 36px);
+    padding-block: clamp(30px, 4vw, 52px) clamp(40px, 5vw, 64px);
+  }
+  @media (min-width: 900px) {
+    .sa-gar__in { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr); align-items: start; }
+  }
+  .sa-gar__side, .sa-gar__main { display: grid; gap: 18px; min-width: 0; align-content: start; }
+  .sa-gar__card { display: grid; gap: 14px; min-width: 0; }
+  .sa-gar__list { display: grid; gap: 8px; }
+  .sa-gar__pick {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    min-height: 56px;
+    padding: 10px 14px;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-inline-start: 5px solid transparent;
+    border-radius: 10px;
+    text-align: start;
+  }
+  .sa-gar__pick:hover { border-color: var(--ink); }
+  .sa-gar__pick[aria-pressed='true'] { background: var(--white); border-inline-start-color: var(--red); border-color: var(--ink); }
+  .sa-gar__pick:focus-visible, .sa-gar__remove:focus-visible, .sa-gar input:focus-visible {
+    outline: 3px solid var(--red);
+    outline-offset: 2px;
+  }
+  .sa-gar__pname { font-family: var(--fd); font-weight: var(--fdw); font-size: 18px; }
+  .sa-gar__pmeta { color: var(--mute); font-size: 14px; }
+  .sa-gar__empty { color: var(--mute); }
+  .sa-gar__empty[hidden] { display: none; }
+  .sa-gar__field { display: grid; gap: 6px; min-width: 0; flex: 1 1 0; }
+  .sa-gar__field label { font-weight: 600; font-size: 14px; color: var(--mute); }
+  .sa-gar input {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    font: inherit;
+    color: var(--ink);
+    background: var(--white);
+    border: 1px solid var(--mute-2);
+    border-radius: 8px;
+  }
+  .sa-gar input[aria-invalid='true'] { border-color: var(--red); }
+  .sa-gar__row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+  .sa-gar__row .sa-btn { min-height: 44px; }
+  .sa-gar__err { color: #a3170f; font-weight: 600; }
+  .sa-gar__err[hidden] { display: none; }
+  .sa-gar__meta { color: var(--mute); }
+  .sa-gar__name { font-family: var(--fd); font-weight: var(--fdw); }
+  .sa-gar__name:focus { outline: none; }
+  .sa-gar__status { font-weight: 600; }
+  .sa-gar__sub { display: grid; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .sa-gar__h {
+    font-family: var(--fd);
+    font-weight: var(--fdw);
+    font-size: 15px;
+    letter-spacing: 0.04em;
+    text-transform: var(--tt);
+    color: var(--mute);
+  }
+  .sa-gar__hist { display: grid; gap: 8px; }
+  .sa-gar__hist[hidden] { display: none; }
+  .sa-gar__item { display: grid; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .sa-gar__date, .sa-gar__km { font-family: var(--fn); font-size: 14px; }
+  .sa-gar__km { color: var(--mute); }
+  .sa-gar__note { color: var(--ink); }
+  .sa-gar__remove {
+    justify-self: start;
+    min-height: 44px;
+    padding: 0 4px;
+    background: none;
+    border: 0;
+    color: #a3170f;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+  .sa-gar__live { min-height: 1.4em; font-weight: 600; color: var(--ink); }
+  .sa-gar__live { grid-column: 1 / -1; }
+  .sa-gar [hidden] { display: none !important; }
+  .sa-gar [data-gar-badge] { justify-self: start; }
+  .sa-gar button:disabled { opacity: 0.5; cursor: not-allowed; }
+</style>
+<style is:global>
+  .sa-tools { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+</style>
