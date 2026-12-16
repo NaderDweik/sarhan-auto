@@ -1,0 +1,327 @@
+---
+// View #/fuel-log: log full-tank fill-ups, see litres per 100 km, cost per km and the trend.
+import { content } from '../../site/content';
+import { strings } from './strings';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const c = content[lang].common;
+const copy = JSON.stringify({ ...s, jod: c.jod, unit: c.km });
+---
+<section class="sa-view sa-fuel" data-view="fuel-log" aria-labelledby="sa-h-fuel" hidden>
+  <header class="sa-phead">
+    <div class="sa-wrap">
+      <p class="sa-kicker" data-rv>{s.kicker}</p>
+      <h1 class="sa-ptitle" id="sa-h-fuel" tabindex="-1" data-rv>{s.title}</h1>
+      <p class="sa-lede" data-rv>{s.lead}</p>
+    </div>
+  </header>
+
+  <div class="sa-wrap sa-fuel__in" data-fuel data-fuel-copy={copy} data-rv>
+    <div class="sa-fuel__side">
+      <form class="sa-panel sa-fuel__card" data-fuel-form novalidate>
+        <h2 class="sa-h3">{s.addTitle}</h2>
+        <p class="sa-fuel__tip">{s.tip}</p>
+        <div class="sa-fuel__grid">
+          <div class="sa-fuel__field">
+            <label for="sa-fuel-date">{s.dateLabel}</label>
+            <input id="sa-fuel-date" name="date" type="date" required />
+          </div>
+          <div class="sa-fuel__field">
+            <label for="sa-fuel-km">{s.kmLabel}</label>
+            <input id="sa-fuel-km" name="km" type="text" inputmode="numeric" maxlength="6" dir="ltr" required />
+          </div>
+          <div class="sa-fuel__field">
+            <label for="sa-fuel-litres">{s.litresLabel}</label>
+            <input id="sa-fuel-litres" name="litres" type="text" inputmode="decimal" maxlength="7" dir="ltr" required />
+          </div>
+          <div class="sa-fuel__field">
+            <label for="sa-fuel-cost">{s.costLabel}</label>
+            <input id="sa-fuel-cost" name="cost" type="text" inputmode="decimal" maxlength="9" dir="ltr" required />
+          </div>
+        </div>
+        <p class="sa-fuel__err" data-fuel-err hidden role="alert"></p>
+        <button type="submit" class="sa-btn sa-btn--red">{s.addBtn}</button>
+      </form>
+
+      <section class="sa-panel sa-fuel__card" aria-labelledby="sa-h-fuel-sum">
+        <h2 class="sa-h3" id="sa-h-fuel-sum">{s.sumTitle}</h2>
+        <dl class="sa-fuel__sum">
+          <div><dt>{s.avgLabel}</dt><dd><span data-fuel-sum="avg">-</span> <small>L/100 {c.km}</small></dd></div>
+          <div><dt>{s.costPerKmLabel}</dt><dd><span data-fuel-sum="perkm">-</span> <small>{c.jod}/{c.km}</small></dd></div>
+          <div><dt>{s.distLabel}</dt><dd><span data-fuel-sum="dist">0</span> <small>{c.km}</small></dd></div>
+          <div><dt>{s.spentLabel}</dt><dd><span data-fuel-sum="spent">0</span> <small>{c.jod}</small></dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <div class="sa-fuel__main">
+      <section class="sa-panel sa-fuel__card" aria-labelledby="sa-h-fuel-trend">
+        <h2 class="sa-h3" id="sa-h-fuel-trend">{s.trendTitle}</h2>
+        <p class="sa-fuel__empty" data-fuel-trend-empty>{s.trendEmpty}</p>
+        <figure class="sa-fuel__fig" data-fuel-fig hidden>
+          <svg class="sa-fuel__svg" viewBox="0 0 640 220" role="img" aria-label={s.chartLabel} preserveAspectRatio="none" data-fuel-chart>
+            <line class="sa-fuel__grid-line" x1="12" y1="110" x2="628" y2="110" />
+            <polyline class="sa-fuel__raw" data-fuel-raw points="" />
+            <polyline class="sa-fuel__avg" data-fuel-avg points="" />
+          </svg>
+          <figcaption class="sa-fuel__legend">
+            <span><i class="sa-fuel__key sa-fuel__key--raw"></i>{s.legendRaw}</span>
+            <span><i class="sa-fuel__key sa-fuel__key--avg"></i>{s.legendAvg}</span>
+          </figcaption>
+        </figure>
+        <p class="sa-fuel__note" data-fuel-note hidden></p>
+      </section>
+
+      <section class="sa-panel sa-fuel__card" aria-labelledby="sa-h-fuel-hist">
+        <h2 class="sa-h3" id="sa-h-fuel-hist">{s.historyTitle}</h2>
+        <div class="sa-fuel__scroll">
+          <table class="sa-fuel__table">
+            <thead>
+              <tr>
+                <th scope="col">{s.colDate}</th>
+                <th scope="col">{s.colKm}</th>
+                <th scope="col">{s.colLitres}</th>
+                <th scope="col">{s.colCost}</th>
+                <th scope="col">{s.colUse}</th>
+                <th scope="col">{s.colPerKm}</th>
+                <th scope="col"><span class="sa-sr">{s.remove}</span></th>
+              </tr>
+            </thead>
+            <tbody data-fuel-rows></tbody>
+          </table>
+        </div>
+        <p class="sa-fuel__empty" data-fuel-hist-empty>{s.histEmpty}</p>
+      </section>
+    </div>
+
+    <p class="sa-fuel__live" aria-live="polite" data-fuel-live></p>
+  </div>
+</section>
+
+<script>
+  import { addFill, latestVsAverage, readFuel, rollingAverage, segments, summarise, twoLines, type Fill } from './logic';
+  import { localDay } from '../garage/logic';
+
+  const KEY = 'sarhan:fuel';
+  const root = document.querySelector<HTMLElement>('[data-fuel]');
+
+  if (root) {
+    let copy: Record<string, any>;
+    try {
+      copy = JSON.parse(root.dataset.fuelCopy ?? '{}');
+    } catch {
+      copy = {};
+    }
+    const $ = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel);
+    const form = $<HTMLFormElement>('[data-fuel-form]')!;
+    const err = $('[data-fuel-err]')!;
+    const live = $('[data-fuel-live]')!;
+    const rows = $<HTMLTableSectionElement>('[data-fuel-rows]')!;
+    const histEmpty = $('[data-fuel-hist-empty]')!;
+    const fig = $('[data-fuel-fig]')!;
+    const trendEmpty = $('[data-fuel-trend-empty]')!;
+    const note = $('[data-fuel-note]')!;
+    const rawLine = $<SVGPolylineElement>('[data-fuel-raw]')!;
+    const avgLine = $<SVGPolylineElement>('[data-fuel-avg]')!;
+    const sum = (k: string) => root.querySelector<HTMLElement>(`[data-fuel-sum="${k}"]`)!;
+
+    const fmt = (n: number, d = 0) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const fill = (text: string, vars: Record<string, string | number>) =>
+      text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+    const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) => {
+      const n = document.createElement(tag);
+      if (text !== undefined) n.textContent = text;
+      return n;
+    };
+
+    let fills: Fill[] = [];
+    try {
+      fills = readFuel(JSON.parse(window.localStorage.getItem(KEY) ?? 'null'));
+    } catch {
+      fills = [];
+    }
+
+    const persist = () => {
+      try {
+        window.localStorage.setItem(KEY, JSON.stringify(fills));
+      } catch {
+        say(copy.notSaved);
+      }
+    };
+    const say = (msg: string) => {
+      live.textContent = '';
+      window.setTimeout(() => (live.textContent = msg), 40);
+    };
+
+    const renderSummary = () => {
+      const s = summarise(fills);
+      sum('avg').textContent = s.lPer100 === null ? '-' : fmt(s.lPer100, 1);
+      sum('perkm').textContent = s.filsPerKm === null ? '-' : fmt(s.filsPerKm / 1000, 3);
+      sum('dist').textContent = fmt(s.distance);
+      sum('spent').textContent = fmt(s.spentFils / 1000, 3);
+    };
+
+    const renderChart = () => {
+      const segs = segments(fills);
+      const values = segs.map((x) => x.lPer100);
+      const smooth = rollingAverage(values, 3);
+      const hasTrend = values.length >= 2;
+      trendEmpty.hidden = hasTrend;
+      fig.hidden = !hasTrend;
+      note.hidden = true;
+      if (!hasTrend) return;
+      const lines = twoLines(values, smooth, 640, 220, 14);
+      const toStr = (list: { x: number; y: number }[]) => list.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      rawLine.setAttribute('points', toStr(lines.raw));
+      avgLine.setAttribute('points', toStr(lines.smooth));
+      const verdict = latestVsAverage(segs, summarise(fills).lPer100);
+      if (verdict) {
+        note.textContent = copy[verdict === 'better' ? 'trendBetter' : verdict === 'worse' ? 'trendWorse' : 'trendSame'];
+        note.hidden = false;
+      }
+    };
+
+    const renderRows = () => {
+      const segs = new Map(segments(fills).map((x) => [x.id, x]));
+      const newest = [...fills].sort((a, b) => b.km - a.km);
+      rows.replaceChildren(
+        ...newest.map((f) => {
+          const tr = el('tr');
+          const seg = segs.get(f.id);
+          tr.append(
+            el('td', f.date),
+            el('td', fmt(f.km)),
+            el('td', fmt(f.litres, 2)),
+            el('td', fmt(f.fils / 1000, 3)),
+            el('td', seg ? fmt(seg.lPer100, 1) : '-'),
+            el('td', seg ? fmt(seg.filsPerKm / 1000, 3) : '-')
+          );
+          const cell = el('td');
+          const b = el('button', copy.remove);
+          b.type = 'button';
+          b.className = 'sa-fuel__rm';
+          b.setAttribute('aria-label', fill(copy.removeLabel, { date: f.date }));
+          b.addEventListener('click', () => {
+            fills = fills.filter((x) => x.id !== f.id);
+            persist();
+            renderAll();
+            say(copy.removed);
+          });
+          cell.append(b);
+          tr.append(cell);
+          return tr;
+        })
+      );
+      histEmpty.hidden = fills.length > 0;
+    };
+
+    const renderAll = () => {
+      renderSummary();
+      renderChart();
+      renderRows();
+    };
+
+    const field = (name: string) => form.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+    const showErr = (key: string) => {
+      err.textContent = copy.errors?.[key] ?? '';
+      err.hidden = false;
+      const name = key === 'km-dup' ? 'km' : key;
+      const input = field(name);
+      if (input) {
+        input.setAttribute('aria-invalid', 'true');
+        input.focus();
+      }
+    };
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      err.hidden = true;
+      err.textContent = '';
+      form.querySelectorAll('input[aria-invalid]').forEach((i) => i.removeAttribute('aria-invalid'));
+      const v = (n: string) => String(new FormData(form).get(n) ?? '');
+      const r = addFill(fills, { date: v('date'), km: v('km'), litres: v('litres'), cost: v('cost') }, newId());
+      if (!r.ok) return showErr(r.field);
+      fills = r.value;
+      persist();
+      const date = field('date')!.value;
+      form.reset();
+      field('date')!.value = date || localDay(new Date());
+      renderAll();
+      say(copy.saved);
+    });
+
+    field('date')!.value = localDay(new Date());
+    renderAll();
+  }
+</script>
+
+<style is:global>
+  .sa-fuel__in {
+    display: grid;
+    gap: clamp(22px, 3vw, 36px);
+    padding-block: clamp(30px, 4vw, 52px) clamp(40px, 5vw, 64px);
+  }
+  @media (min-width: 900px) {
+    .sa-fuel__in { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: start; }
+  }
+  .sa-fuel__side, .sa-fuel__main { display: grid; gap: 18px; min-width: 0; align-content: start; }
+  .sa-fuel__card { display: grid; gap: 14px; min-width: 0; }
+  .sa-fuel__tip { color: var(--mute); font-size: 15px; }
+  .sa-fuel__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+  .sa-fuel__field { display: grid; gap: 6px; min-width: 0; }
+  .sa-fuel__field label { font-weight: 600; font-size: 14px; color: var(--mute); }
+  .sa-fuel input {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    font: inherit;
+    color: var(--ink);
+    background: var(--white);
+    border: 1px solid var(--mute-2);
+    border-radius: 8px;
+  }
+  .sa-fuel input[aria-invalid='true'] { border-color: var(--red); }
+  .sa-fuel input:focus-visible, .sa-fuel__rm:focus-visible {
+    outline: 3px solid var(--red);
+    outline-offset: 2px;
+  }
+  .sa-fuel__err { color: #a3170f; font-weight: 600; }
+  .sa-fuel [hidden] { display: none !important; }
+  .sa-fuel__sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 14px; }
+  .sa-fuel__sum dt { color: var(--mute); font-size: 14px; }
+  .sa-fuel__sum dd { margin: 4px 0 0; font-family: var(--fn); font-weight: 700; font-size: clamp(1.4rem, 2.6vw, 1.8rem); color: var(--ink); }
+  .sa-fuel__sum small { font-family: var(--fb); font-size: 13px; font-weight: 600; color: var(--mute); }
+  .sa-fuel__empty { color: var(--mute); }
+  .sa-fuel__fig { margin: 0; display: grid; gap: 10px; }
+  .sa-fuel__svg { width: 100%; height: auto; aspect-ratio: 640 / 220; overflow: visible; }
+  .sa-fuel__grid-line { stroke: var(--line); stroke-dasharray: 4 6; }
+  .sa-fuel__raw, .sa-fuel__avg { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+  .sa-fuel__raw { stroke: var(--teal); stroke-width: 3; }
+  .sa-fuel__avg { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 6 5; }
+  .sa-fuel__legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 14px; color: var(--mute); }
+  .sa-fuel__legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .sa-fuel__key { display: inline-block; width: 22px; height: 0; border-top: 3px solid var(--teal); }
+  .sa-fuel__key--avg { border-top: 2px dashed var(--ink); }
+  .sa-fuel__note { font-weight: 600; }
+  .sa-fuel__scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .sa-fuel__table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .sa-fuel__table th, .sa-fuel__table td { padding: 10px 8px; text-align: start; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .sa-fuel__table th { font-size: 13px; color: var(--mute); font-weight: 600; }
+  .sa-fuel__table td { font-family: var(--fn); font-size: 14px; }
+  .sa-fuel__rm {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 8px;
+    background: none;
+    border: 0;
+    color: #a3170f;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+  .sa-fuel__live { min-height: 1.4em; font-weight: 600; color: var(--ink); }
+</style>
