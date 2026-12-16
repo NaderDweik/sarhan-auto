@@ -26,6 +26,7 @@ export const meta: DemoMeta = {
       'Service booking with make/model, slots and pickup',
       'Odometer-based service planner',
       'Dashboard warning light guide with urgency and next steps',
+      'My garage: several cars with mileage and service history',
     ],
     ar: [
       'متتبّع تصليح مباشر برقم الطلب والتحقق من الموبايل',
@@ -35,12 +36,13 @@ export const meta: DemoMeta = {
       'حجز صيانة باختيار السيارة والموعد والاستلام',
       'مخطّط صيانة حسب قراءة العدّاد',
       'دليل أضواء لوحة القيادة مع مدى الخطورة والخطوة التالية',
+      'كراجي: عدة سيارات مع العدّاد وسجل الصيانة',
     ],
   },
-  views: ['', 'services', 'book', 'track', 'about', 'warning-lights', '404'],
+  views: ['', 'services', 'book', 'track', 'about', 'warning-lights', 'garage', '404'],
   pages: {
-    en: ['Home', 'Services & prices', 'Book a service', 'Track my car', 'About', 'Warning lights'],
-    ar: ['الرئيسية', 'الخدمات والأسعار', 'احجز صيانة', 'تتبّع سيارتي', 'من نحن', 'أضواء التحذير'],
+    en: ['Home', 'Services & prices', 'Book a service', 'Track my car', 'About', 'Warning lights', 'My garage'],
+    ar: ['الرئيسية', 'الخدمات والأسعار', 'احجز صيانة', 'تتبّع سيارتي', 'من نحن', 'أضواء التحذير', 'كراجي'],
   },
   palette: [
     { name: { en: 'Racing red', ar: 'أحمر السباق' }, hex: '#d7261e' },
