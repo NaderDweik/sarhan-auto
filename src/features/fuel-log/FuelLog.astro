@@ -288,7 +288,7 @@ const copy = JSON.stringify({ ...s, jod: c.jod, unit: c.km });
     outline: 3px solid var(--red);
     outline-offset: 2px;
   }
-  .sa-fuel__err { color: #a3170f; font-weight: 600; }
+  .sa-fuel__err { color: var(--err); font-weight: 600; }
   .sa-fuel [hidden] { display: none !important; }
   .sa-fuel__sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 14px; }
   .sa-fuel__sum dt { color: var(--mute); font-size: 14px; }
@@ -317,7 +317,7 @@ const copy = JSON.stringify({ ...s, jod: c.jod, unit: c.km });
     padding: 0 8px;
     background: none;
     border: 0;
-    color: #a3170f;
+    color: var(--err);
     font-weight: 700;
     text-decoration: underline;
     text-underline-offset: 4px;

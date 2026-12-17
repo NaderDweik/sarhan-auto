@@ -1,0 +1,139 @@
+---
+// Night mode switch. Rendered in the footer and in the mobile menu. The theme itself is set in Site.astro.
+import { strings } from './strings';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const copy = JSON.stringify(s);
+---
+<div class="sa-night" data-night data-night-copy={copy}>
+  <button type="button" class="sa-night__btn" aria-pressed="false" data-night-toggle>
+    <svg class="sa-night__ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+    </svg>
+    <span>{s.label}</span>
+  </button>
+  <button type="button" class="sa-night__reset" data-night-reset hidden>{s.reset}</button>
+</div>
+
+<script>
+  import { STORE_KEY, parseStored, resolveTheme, toggled, type Theme } from './logic';
+
+  const copy: Record<string, string> = JSON.parse(document.querySelector<HTMLElement>('[data-night]')?.dataset.nightCopy ?? '{}');
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  const readStored = (): Theme | null => {
+    try {
+      return parseStored(window.localStorage.getItem(STORE_KEY));
+    } catch {
+      return null;
+    }
+  };
+  const writeStored = (v: Theme | null) => {
+    try {
+      if (v === null) window.localStorage.removeItem(STORE_KEY);
+      else window.localStorage.setItem(STORE_KEY, v);
+    } catch {
+      /* storage unavailable: the choice lasts for this visit only */
+    }
+  };
+  const sa = document.querySelector<HTMLElement>('[data-sa]');
+  const toggles = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-night-toggle]'));
+  const resets = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-night-reset]'));
+  const live = document.querySelector<HTMLElement>('[data-sa-live]');
+
+  let stored = readStored();
+
+  const apply = (theme: Theme, announce?: string) => {
+    sa?.setAttribute('data-theme', theme);
+    toggles.forEach((b) => b.setAttribute('aria-pressed', String(theme === 'dark')));
+    resets.forEach((b) => (b.hidden = stored === null));
+    if (announce && live) {
+      live.textContent = '';
+      window.setTimeout(() => (live.textContent = announce), 40);
+    }
+  };
+
+  toggles.forEach((b) =>
+    b.addEventListener('click', () => {
+      const current = resolveTheme(stored, mq.matches);
+      stored = toggled(current);
+      writeStored(stored);
+      apply(stored, stored === 'dark' ? copy.on : copy.off);
+    })
+  );
+  resets.forEach((b) =>
+    b.addEventListener('click', () => {
+      stored = null;
+      writeStored(null);
+      const theme = resolveTheme(null, mq.matches);
+      apply(theme, copy.followed);
+    })
+  );
+  mq.addEventListener('change', () => {
+    if (stored === null) apply(resolveTheme(null, mq.matches));
+  });
+
+  apply(resolveTheme(stored, mq.matches));
+</script>
+
+<style is:global>
+  /* Night mode: the same variables, re-pointed. Buttons keep their red and white so they still read. */
+  .sa { --err: #a3170f; }
+  .sa[data-theme='dark'] {
+    color-scheme: dark;
+    --paper: #101418;
+    --paper-2: #161b21;
+    --white: #1b2128;
+    --ink: #eef1f4;
+    --ink-2: #dde2e7;
+    --ink-3: #c9d0d7;
+    --mute: #aeb7c0;
+    --mute-2: #8b959f;
+    --mute-2-ink: #aeb7c0;
+    --line: #2d353e;
+    --line-2: #3b444e;
+    --teal: #3fb3bf;
+    --teal-d: #0a3a41;
+    --blue: #6aa7f5;
+    --err: #ff9d94;
+  }
+  body:has(.sa[data-theme='dark']) { background: #101418; }
+  body:has(.sa[data-theme='dark']) .nb-credits { background: #101418; color: #b4bcc4; }
+  /* Surfaces that were ink with white text: keep them dark in night mode, and the logo light. */
+  .sa[data-theme='dark'] :is(.sa-btn--ink, .sa-pill--sent, .sa-strip, .sa-head__cta[aria-current='page'], .sa-ph, .sa-dash__bar,
+    .sa-odo-band, .sa-clock, .sa-board, .sa-phead--dark, .sa-seg__b[aria-pressed='true'], .sa-sum__card, .sa-slot.is-on span,
+    .sa-fs__n, .sa-bay, .sa-foot, .sa-planner, .sa-avatar, .sa-why__ico, .sa-code, .sa-wl__btn[aria-pressed='true']) { background-color: #2a323b; }
+  .sa[data-theme='dark'] .sa-dash__bar .sa-code { background-color: var(--red); }
+  .sa[data-theme='dark'] .sa-planner__tool { background-color: #1f262d; }
+  .sa[data-theme='dark'] .sa-btn--amber { color: #1b2026; }
+  .sa[data-theme='dark'] .sa-classbar { background: rgba(16, 20, 24, 0.94); }
+  .sa[data-theme='dark'] .sa-ministeps .is-now { color: #f5b84c; }
+  .sa[data-theme='dark'] .sa-stat dd small { color: #ff7b72; }
+  .sa[data-theme='dark'] .sa-head .sa-brandlogo { color: #eef1f4; }
+
+  .sa-night { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .sa-night__btn, .sa-night__reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    background: transparent;
+    color: #fff;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .sa-night__btn:hover, .sa-night__reset:hover { border-color: #fff; }
+  .sa-night__btn[aria-pressed='true'] { background: #fff; color: #1b2026; border-color: #fff; }
+  .sa-night__btn:focus-visible, .sa-night__reset:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  .sa-night__ico { width: 18px; height: 18px; flex: none; }
+  .sa-night__reset { border: 0; text-decoration: underline; text-underline-offset: 4px; font-weight: 600; }
+  .sa-night__reset[hidden] { display: none; }
+  .sa-menu .sa-night__btn { color: var(--ink); border-color: var(--line-2); }
+  .sa-menu .sa-night__btn[aria-pressed='true'] { background: var(--ink); color: var(--white); border-color: var(--ink); }
+  .sa-menu .sa-night__reset { color: var(--ink); }
+  .sa-menu .sa-night__btn:hover { border-color: var(--ink); }
+</style>
