@@ -378,7 +378,7 @@ const copy = JSON.stringify({ ...s, unit: content[lang].common.km, maxCars: MAX_
   .sa-gar input[aria-invalid='true'] { border-color: var(--red); }
   .sa-gar__row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
   .sa-gar__row .sa-btn { min-height: 44px; }
-  .sa-gar__err { color: #a3170f; font-weight: 600; }
+  .sa-gar__err { color: var(--err); font-weight: 600; }
   .sa-gar__err[hidden] { display: none; }
   .sa-gar__meta { color: var(--mute); }
   .sa-gar__name { font-family: var(--fd); font-weight: var(--fdw); }
@@ -405,7 +405,7 @@ const copy = JSON.stringify({ ...s, unit: content[lang].common.km, maxCars: MAX_
     padding: 0 4px;
     background: none;
     border: 0;
-    color: #a3170f;
+    color: var(--err);
     font-weight: 700;
     text-decoration: underline;
     text-underline-offset: 4px;
