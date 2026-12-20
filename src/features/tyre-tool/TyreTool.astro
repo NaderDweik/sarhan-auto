@@ -1,0 +1,242 @@
+---
+// View #/tyre-tool: decode a tyre size, check its age from the DOT code, and check pressure.
+import { strings } from './strings';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const copy = JSON.stringify(s);
+---
+<section class="sa-view sa-tt" data-view="tyre-tool" aria-labelledby="sa-h-tt" hidden>
+  <header class="sa-phead">
+    <div class="sa-wrap">
+      <p class="sa-kicker" data-rv>{s.kicker}</p>
+      <h1 class="sa-ptitle" id="sa-h-tt" tabindex="-1" data-rv>{s.title}</h1>
+      <p class="sa-lede" data-rv>{s.lead}</p>
+    </div>
+  </header>
+
+  <div class="sa-wrap sa-tt__in" data-tt data-tt-copy={copy} data-rv>
+    <section class="sa-panel sa-tt__card" aria-labelledby="sa-h-tt-size">
+      <h2 class="sa-h3" id="sa-h-tt-size">{s.sizeTitle}</h2>
+      <div class="sa-tt__field">
+        <label for="sa-tt-size">{s.sizeLabel}</label>
+        <input id="sa-tt-size" type="text" autocomplete="off" maxlength="24" dir="ltr" placeholder="205/55 R16 91V" data-tt-size />
+      </div>
+      <p class="sa-tt__err" data-tt-size-err hidden></p>
+      <dl class="sa-tt__dims" data-tt-dims></dl>
+      <div class="sa-tt__field">
+        <label for="sa-tt-cmp">{s.compareLabel}</label>
+        <input id="sa-tt-cmp" type="text" autocomplete="off" maxlength="24" dir="ltr" placeholder="225/45 R17" data-tt-cmp />
+      </div>
+      <p class="sa-tt__out" aria-live="polite" data-tt-cmp-out></p>
+    </section>
+
+    <section class="sa-panel sa-tt__card" aria-labelledby="sa-h-tt-age">
+      <h2 class="sa-h3" id="sa-h-tt-age">{s.ageTitle}</h2>
+      <div class="sa-tt__field">
+        <label for="sa-tt-dot">{s.ageLabel}</label>
+        <input id="sa-tt-dot" type="text" inputmode="numeric" autocomplete="off" maxlength="4" dir="ltr" placeholder="1218" data-tt-dot />
+      </div>
+      <p class="sa-tt__help">{s.ageHelp}</p>
+      <div class="sa-tt__out" aria-live="polite" data-tt-age></div>
+    </section>
+
+    <section class="sa-panel sa-tt__card" aria-labelledby="sa-h-tt-press">
+      <h2 class="sa-h3" id="sa-h-tt-press">{s.pressTitle}</h2>
+      <div class="sa-tt__row">
+        <div class="sa-tt__field">
+          <label for="sa-tt-sticker">{s.pressSticker}</label>
+          <input id="sa-tt-sticker" type="text" inputmode="decimal" autocomplete="off" maxlength="4" dir="ltr" placeholder="2.4" data-tt-sticker />
+        </div>
+        <div class="sa-tt__field">
+          <label for="sa-tt-measured">{s.pressMeasured}</label>
+          <input id="sa-tt-measured" type="text" inputmode="decimal" autocomplete="off" maxlength="4" dir="ltr" placeholder="2.2" data-tt-measured />
+        </div>
+      </div>
+      <p class="sa-tt__help">{s.pressHelp}</p>
+      <p class="sa-tt__out" aria-live="polite" data-tt-press></p>
+
+      <h3 class="sa-tt__h">{s.convTitle}</h3>
+      <div class="sa-tt__row">
+        <div class="sa-tt__field">
+          <label for="sa-tt-bar">{s.convBar}</label>
+          <input id="sa-tt-bar" type="text" inputmode="decimal" autocomplete="off" maxlength="4" dir="ltr" data-tt-bar />
+        </div>
+        <div class="sa-tt__field">
+          <label for="sa-tt-psi">{s.convPsi}</label>
+          <input id="sa-tt-psi" type="text" inputmode="decimal" autocomplete="off" maxlength="5" dir="ltr" data-tt-psi />
+        </div>
+      </div>
+    </section>
+
+    <section class="sa-panel sa-tt__card" aria-labelledby="sa-h-tt-guide">
+      <h2 class="sa-h3" id="sa-h-tt-guide">{s.guideTitle}</h2>
+      <ul class="sa-tt__list">
+        {s.guide.map((g) => <li>{g}</li>)}
+      </ul>
+      <p class="sa-tt__disc">{s.disclaimer}</p>
+    </section>
+  </div>
+</section>
+
+<script>
+  import {
+    barToPsi, diameterChangePct, dimensions, loadKg, parseBar, parsePsi, parseSize, pressureVerdict,
+    psiToBar, sizeFit, speedKmh, tyreAge,
+  } from './logic';
+
+  const root = document.querySelector<HTMLElement>('[data-tt]');
+  if (root) {
+    let c: any;
+    try {
+      c = JSON.parse(root.dataset.ttCopy ?? '{}');
+    } catch {
+      c = null;
+    }
+    const q = <T extends Element = HTMLInputElement>(sel: string) => root.querySelector<T>(sel);
+    const fill = (text: string, vars: Record<string, string | number>) =>
+      text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+    const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) => {
+      const n = document.createElement(tag);
+      if (text !== undefined) n.textContent = text;
+      return n;
+    };
+    const size = q<HTMLInputElement>('[data-tt-size]')!;
+    const sizeErr = q<HTMLElement>('[data-tt-size-err]')!;
+    const dims = q<HTMLElement>('[data-tt-dims]')!;
+    const cmp = q<HTMLInputElement>('[data-tt-cmp]')!;
+    const cmpOut = q<HTMLElement>('[data-tt-cmp-out]')!;
+    const dot = q<HTMLInputElement>('[data-tt-dot]')!;
+    const age = q<HTMLElement>('[data-tt-age]')!;
+    const sticker = q<HTMLInputElement>('[data-tt-sticker]')!;
+    const measured = q<HTMLInputElement>('[data-tt-measured]')!;
+    const press = q<HTMLElement>('[data-tt-press]')!;
+    const bar = q<HTMLInputElement>('[data-tt-bar]')!;
+    const psi = q<HTMLInputElement>('[data-tt-psi]')!;
+    const today = new Date().getFullYear();
+
+    const renderSize = () => {
+      const raw = size.value.trim();
+      sizeErr.hidden = !raw || !!parseSize(raw);
+      sizeErr.textContent = raw && !parseSize(raw) ? c.sizeErr : '';
+      dims.replaceChildren();
+      const t = parseSize(raw);
+      if (!t) return renderCompare(null);
+      const d = dimensions(t);
+      const rows: [string, string][] = [
+        [c.resWidth, `${t.width} ${c.mm}`],
+        [c.resSidewall, `${d.sidewallMm.toFixed(1)} ${c.mm}`],
+        [c.resRim, `${t.rim}"`],
+        [c.resDiam, `${d.diameterMm.toFixed(0)} ${c.mm}`],
+        [c.resCirc, `${(d.circumferenceMm / 1000).toFixed(2)} m`],
+        [c.resRevs, `${Math.round(d.revsPerKm)} ${c.per}`],
+      ];
+      if (t.load !== undefined && t.speed) {
+        rows.push([c.resLoad, `${loadKg(t.load)} ${c.kg}`]);
+        rows.push([c.resSpeed, `${t.speed} · ${speedKmh(t.speed)} ${c.kmh}`]);
+      }
+      for (const [k, v] of rows) {
+        const row = el('div');
+        row.append(el('dt', k), el('dd', v));
+        dims.append(row);
+      }
+      renderCompare(d);
+    };
+
+    const renderCompare = (base: ReturnType<typeof dimensions> | null) => {
+      const raw = cmp.value.trim();
+      if (!raw) return (cmpOut.textContent = '');
+      const other = parseSize(raw);
+      if (!other) return (cmpOut.textContent = c.compareErr);
+      if (!base) return (cmpOut.textContent = '');
+      const pct = diameterChangePct(base, dimensions(other));
+      cmpOut.textContent =
+        sizeFit(pct) === 'close'
+          ? c.compareSame
+          : fill(c.compareDiff, { pct: `${pct > 0 ? '+' : ''}${pct.toFixed(1)}` });
+    };
+
+    const renderAge = () => {
+      age.replaceChildren();
+      const raw = dot.value.trim();
+      if (!raw) return;
+      const r = tyreAge(raw, today);
+      if (!r) return age.append(el('p', c.ageErr));
+      const badge = el('span', c.badge[r.verdict]);
+      badge.className = 'sa-urg';
+      const key = r.verdict === 'replace' ? 'ageReplace' : r.verdict === 'inspect' ? 'ageInspect' : 'ageOk';
+      badge.dataset.urg = r.verdict === 'replace' ? 'safety' : r.verdict === 'inspect' ? 'soon' : 'later';
+      const yk = r.years < 1 ? 'yearsZero' : r.years === 1 ? 'yearsOne' : r.years === 2 ? 'yearsTwo' : r.years <= 10 ? 'yearsFew' : 'yearsMany';
+      const phrase = fill(c[yk], { n: r.years });
+      age.append(badge, el('p', fill(c[key], { years: phrase })));
+    };
+
+    const renderPress = () => {
+      const s = sticker.value.trim();
+      const m = measured.value.trim();
+      press.textContent = '';
+      if (!s || !m) return;
+      const target = parseBar(s);
+      const got = parseBar(m);
+      if (target === null || got === null) return (press.textContent = c.pressErr);
+      const v = pressureVerdict(target, got);
+      press.textContent = v === 'ok' ? c.pressOk : v === 'low' ? c.pressLow : c.pressHigh;
+    };
+
+    size.addEventListener('input', renderSize);
+    cmp.addEventListener('input', () => renderCompare(parseSize(size.value.trim()) ? dimensions(parseSize(size.value.trim())!) : null));
+    dot.addEventListener('input', renderAge);
+    sticker.addEventListener('input', renderPress);
+    measured.addEventListener('input', renderPress);
+    bar.addEventListener('input', () => {
+      const n = parseBar(bar.value);
+      psi.value = n === null ? '' : barToPsi(n).toFixed(1);
+    });
+    psi.addEventListener('input', () => {
+      const n = parsePsi(psi.value);
+      bar.value = n === null ? '' : psiToBar(n).toFixed(2);
+    });
+  }
+</script>
+
+<style is:global>
+  .sa-tt__in {
+    display: grid;
+    gap: 18px;
+    padding-block: clamp(30px, 4vw, 52px) clamp(40px, 5vw, 64px);
+  }
+  @media (min-width: 900px) {
+    .sa-tt__in { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  }
+  .sa-tt__card { display: grid; gap: 14px; min-width: 0; align-content: start; }
+  .sa-tt__field { display: grid; gap: 6px; min-width: 0; }
+  .sa-tt__field label { font-weight: 600; font-size: 14px; color: var(--mute); }
+  .sa-tt__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+  .sa-tt input {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    font: inherit;
+    font-family: var(--fn);
+    color: var(--ink);
+    background: var(--white);
+    border: 1px solid var(--mute-2);
+    border-radius: 8px;
+  }
+  .sa-tt input:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  .sa-tt__help { color: var(--mute); font-size: 14px; }
+  .sa-tt__err { color: var(--err); font-weight: 600; }
+  .sa-tt__err[hidden] { display: none; }
+  .sa-tt__out { font-weight: 600; min-height: 1.4em; }
+  .sa-tt__out .sa-urg { margin-bottom: 6px; }
+  .sa-tt__out .sa-urg[hidden] { display: none; }
+  .sa-tt__dims { display: grid; gap: 0; }
+  .sa-tt__dims > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .sa-tt__dims dt { color: var(--mute); font-size: 14px; }
+  .sa-tt__dims dd { margin: 0; font-family: var(--fn); font-weight: 600; text-align: end; }
+  .sa-tt__h { font-family: var(--fd); font-weight: var(--fdw); font-size: 15px; letter-spacing: 0.04em; text-transform: var(--tt); color: var(--mute); }
+  .sa-tt__list { display: grid; gap: 10px; padding-inline-start: 20px; list-style: disc; }
+  .sa-tt__list li { color: var(--ink); }
+  .sa-tt__disc { color: var(--mute); font-size: 14px; }
+</style>
