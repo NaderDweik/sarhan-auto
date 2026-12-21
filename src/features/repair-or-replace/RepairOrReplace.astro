@@ -1,0 +1,207 @@
+---
+// View #/repair-or-replace: a rule-based guide to repairing or replacing an older car.
+import { strings } from './strings';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const copy = JSON.stringify(s);
+---
+<section class="sa-view sa-rr" data-view="repair-or-replace" aria-labelledby="sa-h-rr" hidden>
+  <header class="sa-phead">
+    <div class="sa-wrap">
+      <p class="sa-kicker" data-rv>{s.kicker}</p>
+      <h1 class="sa-ptitle" id="sa-h-rr" tabindex="-1" data-rv>{s.title}</h1>
+      <p class="sa-lede" data-rv>{s.lead}</p>
+    </div>
+  </header>
+
+  <div class="sa-wrap sa-rr__in" data-rr data-rr-copy={copy} data-rv>
+    <form class="sa-panel sa-rr__card" data-rr-form novalidate aria-labelledby="sa-h-rr-form">
+      <h2 class="sa-h3" id="sa-h-rr-form">{s.formTitle}</h2>
+      <div class="sa-rr__row">
+        <div class="sa-rr__field">
+          <label for="sa-rr-year">{s.yearLabel}</label>
+          <input id="sa-rr-year" name="year" type="text" inputmode="numeric" autocomplete="off" maxlength="4" dir="ltr" placeholder="2012" aria-describedby="sa-rr-err-year" />
+          <p class="sa-rr__err" id="sa-rr-err-year" data-rr-err="year" hidden>{s.err.year}</p>
+        </div>
+        <div class="sa-rr__field">
+          <label for="sa-rr-km">{s.kmLabel}</label>
+          <input id="sa-rr-km" name="km" type="text" inputmode="numeric" autocomplete="off" maxlength="7" dir="ltr" placeholder="180000" aria-describedby="sa-rr-err-km" />
+          <p class="sa-rr__err" id="sa-rr-err-km" data-rr-err="km" hidden>{s.err.km}</p>
+        </div>
+      </div>
+      <div class="sa-rr__field">
+        <label for="sa-rr-value">{s.valueLabel}</label>
+        <input id="sa-rr-value" name="value" type="text" inputmode="decimal" autocomplete="off" maxlength="12" dir="ltr" placeholder="3000" aria-describedby="sa-rr-help-value sa-rr-err-value" />
+        <p class="sa-rr__help" id="sa-rr-help-value">{s.valueHelp}</p>
+        <p class="sa-rr__err" id="sa-rr-err-value" data-rr-err="value" hidden>{s.err.value}</p>
+      </div>
+      <div class="sa-rr__row">
+        <div class="sa-rr__field">
+          <label for="sa-rr-work">{s.workLabel}</label>
+          <input id="sa-rr-work" name="work" type="text" inputmode="decimal" autocomplete="off" maxlength="12" dir="ltr" placeholder="400" aria-describedby="sa-rr-err-work" />
+          <p class="sa-rr__err" id="sa-rr-err-work" data-rr-err="work" hidden>{s.err.work}</p>
+        </div>
+        <div class="sa-rr__field">
+          <label for="sa-rr-other">{s.otherLabel}</label>
+          <input id="sa-rr-other" name="other" type="text" inputmode="decimal" autocomplete="off" maxlength="12" dir="ltr" aria-describedby="sa-rr-err-other" />
+          <p class="sa-rr__err" id="sa-rr-err-other" data-rr-err="other" hidden>{s.err.other}</p>
+        </div>
+      </div>
+      <label class="sa-rr__check">
+        <input type="checkbox" name="safety" />
+        <span>{s.safetyLabel}</span>
+      </label>
+
+      <h3 class="sa-rr__h">{s.replaceTitle}</h3>
+      <div class="sa-rr__row">
+        <div class="sa-rr__field">
+          <label for="sa-rr-replace">{s.replaceLabel}</label>
+          <input id="sa-rr-replace" name="replace" type="text" inputmode="decimal" autocomplete="off" maxlength="12" dir="ltr" aria-describedby="sa-rr-err-replace" />
+          <p class="sa-rr__err" id="sa-rr-err-replace" data-rr-err="replace" hidden>{s.err.replace}</p>
+        </div>
+        <div class="sa-rr__field">
+          <label for="sa-rr-sale">{s.saleLabel}</label>
+          <input id="sa-rr-sale" name="sale" type="text" inputmode="decimal" autocomplete="off" maxlength="12" dir="ltr" aria-describedby="sa-rr-err-sale" />
+          <p class="sa-rr__err" id="sa-rr-err-sale" data-rr-err="sale" hidden>{s.err.sale}</p>
+        </div>
+      </div>
+      <button class="sa-btn sa-btn--red sa-rr__submit" type="submit">{s.submit}</button>
+    </form>
+
+    <section class="sa-panel sa-rr__card" aria-labelledby="sa-h-rr-out">
+      <h2 class="sa-h3" id="sa-h-rr-out">{s.resultTitle}</h2>
+      <div class="sa-rr__out" aria-live="polite" data-rr-out>
+        <p class="sa-rr__help">{s.resultEmpty}</p>
+      </div>
+      <p class="sa-rr__help">{s.disclaimer}</p>
+    </section>
+  </div>
+</section>
+
+<script>
+  import { fmtJod, judge, makeInput, type Raw } from './logic';
+
+  const root = document.querySelector<HTMLElement>('[data-rr]');
+  if (root) {
+    let c: any;
+    try {
+      c = JSON.parse(root.dataset.rrCopy ?? '{}');
+    } catch {
+      c = null;
+    }
+    const form = root.querySelector<HTMLFormElement>('[data-rr-form]');
+    const out = root.querySelector<HTMLElement>('[data-rr-out]');
+    if (c && form && out) {
+      const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) => {
+        const n = document.createElement(tag);
+        if (text !== undefined) n.textContent = text;
+        return n;
+      };
+      const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+      const row = (label: string, value: string) => {
+        const div = el('div');
+        div.append(el('dt', label), el('dd', value));
+        return div;
+      };
+      const text = (t: string, vars: Record<string, string | number>) =>
+        t.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        out.replaceChildren();
+        root.querySelectorAll<HTMLElement>('[data-rr-err]').forEach((p) => {
+          p.hidden = true;
+        });
+        const names = ['year', 'km', 'value', 'work', 'other', 'replace', 'sale'] as const;
+        names.forEach((n) => field(n).removeAttribute('aria-invalid'));
+
+        const raw: Raw = {
+          year: field('year').value,
+          km: field('km').value,
+          value: field('value').value,
+          work: field('work').value,
+          other: field('other').value,
+          replace: field('replace').value,
+          sale: field('sale').value,
+          safety: (form.elements.namedItem('safety') as HTMLInputElement).checked,
+        };
+        const r = makeInput(raw, new Date().getFullYear());
+        if (!r.ok) {
+          const bad = field(r.field);
+          bad.setAttribute('aria-invalid', 'true');
+          root.querySelector<HTMLElement>(`[data-rr-err="${r.field}"]`)!.hidden = false;
+          out.append(el('p', c.resultEmpty));
+          bad.focus();
+          return;
+        }
+
+        const j = judge(r.value, new Date().getFullYear());
+        const verdict = el('p', c.verdicts[j.verdict]);
+        verdict.className = 'sa-rr__verdict';
+        out.append(verdict);
+        if (j.verdict === 'safety') out.append(el('p', c.safetyNote));
+
+        const reasons = el('ul', undefined);
+        reasons.className = 'sa-rr__list';
+        reasons.append(el('li', text(c.reasonShare, { pct: j.sharePct })));
+        reasons.append(el('li', j.old ? c.reasonOld : c.reasonYoung));
+        out.append(reasons);
+
+        const dl = el('dl');
+        dl.className = 'sa-rr__dims';
+        dl.append(row(c.rowAge, String(j.age)));
+        dl.append(row(c.rowShare, `${j.sharePct}%`));
+        if (j.cash) {
+          dl.append(row(c.rowCashRepair, `${fmtJod(j.cash.repair)} ${c.cur}`));
+          dl.append(row(c.rowCashReplace, `${fmtJod(j.cash.replace)} ${c.cur}`));
+        }
+        out.append(dl);
+      });
+    }
+  }
+</script>
+
+<style is:global>
+  .sa-rr__in {
+    display: grid;
+    gap: 18px;
+    padding-block: clamp(30px, 4vw, 52px) clamp(40px, 5vw, 64px);
+  }
+  @media (min-width: 900px) {
+    .sa-rr__in { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  }
+  .sa-rr__card { display: grid; gap: 14px; min-width: 0; align-content: start; }
+  .sa-rr__field { display: grid; gap: 6px; min-width: 0; }
+  .sa-rr__field label, .sa-rr__check { font-weight: 600; font-size: 14px; color: var(--mute); }
+  .sa-rr__check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+  .sa-rr__check input { width: 22px; height: 22px; accent-color: var(--red); flex: none; }
+  .sa-rr__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+  .sa-rr input[type="text"] {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    font: inherit;
+    font-family: var(--fn);
+    color: var(--ink);
+    background: var(--white);
+    border: 1px solid var(--mute-2);
+    border-radius: 8px;
+  }
+  .sa-rr input:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  .sa-rr input[aria-invalid="true"] { border-color: var(--err); }
+  .sa-rr__help { color: var(--mute); font-size: 14px; }
+  .sa-rr__err { color: var(--err); font-weight: 600; font-size: 14px; }
+  .sa-rr__err[hidden] { display: none; }
+  .sa-rr__h { font-family: var(--fd); font-weight: var(--fdw); font-size: 15px; letter-spacing: 0.04em; text-transform: var(--tt); color: var(--mute); }
+  .sa-rr__submit { justify-self: start; }
+  .sa-rr__out { display: grid; gap: 12px; min-height: 3em; }
+  .sa-rr__verdict { font-weight: 600; font-size: 18px; }
+  .sa-rr__list { display: grid; gap: 8px; padding-inline-start: 20px; list-style: disc; }
+  .sa-rr__list li { color: var(--ink); }
+  .sa-rr__dims { display: grid; gap: 0; }
+  .sa-rr__dims > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .sa-rr__dims dt { color: var(--mute); font-size: 14px; }
+  .sa-rr__dims dd { margin: 0; font-family: var(--fn); font-weight: 600; text-align: end; }
+</style>
