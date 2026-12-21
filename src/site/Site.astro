@@ -34,6 +34,8 @@ import FuelLog from '../features/fuel-log/FuelLog.astro';
 import NightMode from '../features/night-mode/NightMode.astro';
 import NoiseFinder from '../features/noise-finder/NoiseFinder.astro';
 import TyreTool from '../features/tyre-tool/TyreTool.astro';
+import RepairOrReplace from '../features/repair-or-replace/RepairOrReplace.astro';
+import { strings as rrStrings } from '../features/repair-or-replace/strings';
 import { strings as ttStrings } from '../features/tyre-tool/strings';
 import { strings as nfStrings } from '../features/noise-finder/strings';
 import { strings as fuelStrings } from '../features/fuel-log/strings';
@@ -83,6 +85,7 @@ const G = garStrings[lang];
 const F = fuelStrings[lang];
 const N = nfStrings[lang];
 const T2 = ttStrings[lang];
+const RR = rrStrings[lang];
 ---
 
 <div class="sa" data-sa data-lang={lang}>
@@ -491,6 +494,7 @@ const T2 = ttStrings[lang];
             <a class="sa-btn sa-btn--ghost" href="#/fuel-log"><Icon name="check" size={18} />{F.servicesLink}</a>
             <a class="sa-btn sa-btn--ghost" href="#/noise-finder"><Icon name="search" />{N.servicesLink}</a>
             <a class="sa-btn sa-btn--ghost" href="#/tyre-tool"><Icon name="car" size={18} />{T2.servicesLink}</a>
+            <a class="sa-btn sa-btn--ghost" href="#/repair-or-replace"><Icon name="gauge" size={18} />{RR.servicesLink}</a>
           </div>
         </section>
       </div>
@@ -1183,6 +1187,7 @@ const T2 = ttStrings[lang];
     <FuelLog lang={lang} />
     <NoiseFinder lang={lang} phone={t.footer.phone} />
     <TyreTool lang={lang} />
+    <RepairOrReplace lang={lang} />
   </main>
 
   <!-- ============ FOOTER ============ -->
@@ -1222,6 +1227,7 @@ const T2 = ttStrings[lang];
             <li><a href="#/fuel-log">{F.footerLink}</a></li>
             <li><a href="#/noise-finder">{N.footerLink}</a></li>
             <li><a href="#/tyre-tool">{T2.footerLink}</a></li>
+            <li><a href="#/repair-or-replace">{RR.footerLink}</a></li>
           </ul>
         </div>
       </div>
