@@ -36,6 +36,8 @@ import NoiseFinder from '../features/noise-finder/NoiseFinder.astro';
 import TyreTool from '../features/tyre-tool/TyreTool.astro';
 import RepairOrReplace from '../features/repair-or-replace/RepairOrReplace.astro';
 import TripCheck from '../features/trip-check/TripCheck.astro';
+import UsedCarInspection from '../features/used-car-inspection/UsedCarInspection.astro';
+import { strings as uiStrings } from '../features/used-car-inspection/strings';
 import { strings as tcStrings } from '../features/trip-check/strings';
 import { strings as rrStrings } from '../features/repair-or-replace/strings';
 import { strings as ttStrings } from '../features/tyre-tool/strings';
@@ -89,6 +91,7 @@ const N = nfStrings[lang];
 const T2 = ttStrings[lang];
 const RR = rrStrings[lang];
 const TC = tcStrings[lang];
+const UI = uiStrings[lang];
 ---
 
 <div class="sa" data-sa data-lang={lang}>
@@ -499,6 +502,7 @@ const TC = tcStrings[lang];
             <a class="sa-btn sa-btn--ghost" href="#/tyre-tool"><Icon name="car" size={18} />{T2.servicesLink}</a>
             <a class="sa-btn sa-btn--ghost" href="#/repair-or-replace"><Icon name="gauge" size={18} />{RR.servicesLink}</a>
             <a class="sa-btn sa-btn--ghost" href="#/trip-check"><Icon name="car" size={18} />{TC.servicesLink}</a>
+            <a class="sa-btn sa-btn--ghost" href="#/used-car-inspection"><Icon name="search" />{UI.servicesLink}</a>
           </div>
         </section>
       </div>
@@ -1193,6 +1197,7 @@ const TC = tcStrings[lang];
     <TyreTool lang={lang} />
     <RepairOrReplace lang={lang} />
     <TripCheck lang={lang} />
+    <UsedCarInspection lang={lang} />
   </main>
 
   <!-- ============ FOOTER ============ -->
@@ -1234,6 +1239,7 @@ const TC = tcStrings[lang];
             <li><a href="#/tyre-tool">{T2.footerLink}</a></li>
             <li><a href="#/repair-or-replace">{RR.footerLink}</a></li>
             <li><a href="#/trip-check">{TC.footerLink}</a></li>
+            <li><a href="#/used-car-inspection">{UI.footerLink}</a></li>
           </ul>
         </div>
       </div>
