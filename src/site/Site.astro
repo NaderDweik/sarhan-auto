@@ -38,6 +38,8 @@ import RepairOrReplace from '../features/repair-or-replace/RepairOrReplace.astro
 import TripCheck from '../features/trip-check/TripCheck.astro';
 import UsedCarInspection from '../features/used-car-inspection/UsedCarInspection.astro';
 import OwnershipCost from '../features/ownership-cost/OwnershipCost.astro';
+import PartsExplainer from '../features/parts-explainer/PartsExplainer.astro';
+import { strings as peStrings } from '../features/parts-explainer/strings';
 import { strings as ocStrings } from '../features/ownership-cost/strings';
 import { strings as uiStrings } from '../features/used-car-inspection/strings';
 import { strings as tcStrings } from '../features/trip-check/strings';
@@ -95,6 +97,7 @@ const RR = rrStrings[lang];
 const TC = tcStrings[lang];
 const UI = uiStrings[lang];
 const OC = ocStrings[lang];
+const PE = peStrings[lang];
 ---
 
 <div class="sa" data-sa data-lang={lang}>
@@ -507,6 +510,7 @@ const OC = ocStrings[lang];
             <a class="sa-btn sa-btn--ghost" href="#/trip-check"><Icon name="car" size={18} />{TC.servicesLink}</a>
             <a class="sa-btn sa-btn--ghost" href="#/used-car-inspection"><Icon name="search" />{UI.servicesLink}</a>
             <a class="sa-btn sa-btn--ghost" href="#/ownership-cost"><Icon name="check" size={18} />{OC.servicesLink}</a>
+            <a class="sa-btn sa-btn--ghost" href="#/parts-explainer"><Icon name="search" />{PE.servicesLink}</a>
           </div>
         </section>
       </div>
@@ -1203,6 +1207,7 @@ const OC = ocStrings[lang];
     <TripCheck lang={lang} />
     <UsedCarInspection lang={lang} />
     <OwnershipCost lang={lang} />
+    <PartsExplainer lang={lang} />
   </main>
 
   <!-- ============ FOOTER ============ -->
@@ -1246,6 +1251,7 @@ const OC = ocStrings[lang];
             <li><a href="#/trip-check">{TC.footerLink}</a></li>
             <li><a href="#/used-car-inspection">{UI.footerLink}</a></li>
             <li><a href="#/ownership-cost">{OC.footerLink}</a></li>
+            <li><a href="#/parts-explainer">{PE.footerLink}</a></li>
           </ul>
         </div>
       </div>
