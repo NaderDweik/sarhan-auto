@@ -1,4 +1,6 @@
 ---
+import SiteTools from '../features/site-tools/SiteTools.astro';
+import ComfortSettings from '../features/comfort-settings/ComfortSettings.astro';
 import {
   content,
   classes,
@@ -1044,6 +1046,7 @@ const PE = peStrings[lang];
     </section>
 
     <!-- ============ 404 ============ -->
+    <ComfortSettings lang={lang} />
     <section class="sa-view" data-view="404" aria-labelledby="sa-h-404" hidden>
       <header class="sa-phead">
         <div class="sa-wrap">
@@ -1261,6 +1264,7 @@ const PE = peStrings[lang];
         <button type="button" class="sa-foot__top" data-sa-top>{t.footer.top}<Icon name="arrow" size={16} /></button>
       </div>
     </div>
+    <SiteTools lang={lang} />
   </footer>
   <p class="sa-sr" aria-live="polite" data-sa-live></p>
 </div>
