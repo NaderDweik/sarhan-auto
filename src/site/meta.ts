@@ -37,6 +37,7 @@ export const meta: DemoMeta = {
       'Parts explainer: tap a part on the car to see what it does and when it wears',
       'Comfort settings: text size, stronger contrast, a plain font and reduced motion',
       'Installable app that opens without a connection',
+      'Privacy centre: see, export, restore or delete everything saved on the device',
     ],
     ar: [
       'متتبّع تصليح مباشر برقم الطلب والتحقق من الموبايل',
@@ -57,12 +58,13 @@ export const meta: DemoMeta = {
       'أجزاء السيارة: اضغط على جزء لتعرف وظيفته ومتى يُستبدل',
       'إعدادات الراحة: حجم النص وتباين أقوى وخط بسيط وحركة أقل',
       'تطبيق قابل للتثبيت يفتح دون إنترنت',
+      'مركز الخصوصية: عرض كل ما حُفظ على الجهاز أو تصديره أو استعادته أو حذفه',
     ],
   },
-  views: ['', 'services', 'book', 'track', 'about', 'warning-lights', 'garage', 'fuel-log', 'noise-finder', 'tyre-tool', 'repair-or-replace', 'trip-check', 'used-car-inspection', 'ownership-cost', 'parts-explainer', '404', 'comfort', 'offline'],
+  views: ['', 'services', 'book', 'track', 'about', 'warning-lights', 'garage', 'fuel-log', 'noise-finder', 'tyre-tool', 'repair-or-replace', 'trip-check', 'used-car-inspection', 'ownership-cost', 'parts-explainer', '404', 'comfort', 'offline', 'privacy'],
   pages: {
-    en: ['Home', 'Services & prices', 'Book a service', 'Track my car', 'About', 'Warning lights', 'My garage', 'Fuel log', 'Noise finder', 'Tyre tool', 'Repair or replace', 'Trip check', 'Used-car inspection', 'Ownership cost', 'Parts explainer', 'Comfort settings', 'Offline app'],
-    ar: ['الرئيسية', 'الخدمات والأسعار', 'احجز صيانة', 'تتبّع سيارتي', 'من نحن', 'أضواء التحذير', 'كراجي', 'سجل الوقود', 'كاشف الأصوات', 'أداة الإطارات', 'إصلاح أم استبدال', 'فحص الرحلة', 'فحص السيارة المستعملة', 'تكلفة الملكية', 'أجزاء السيارة', 'إعدادات الراحة', 'التطبيق دون إنترنت'],
+    en: ['Home', 'Services & prices', 'Book a service', 'Track my car', 'About', 'Warning lights', 'My garage', 'Fuel log', 'Noise finder', 'Tyre tool', 'Repair or replace', 'Trip check', 'Used-car inspection', 'Ownership cost', 'Parts explainer', 'Comfort settings', 'Offline app', 'Privacy centre'],
+    ar: ['الرئيسية', 'الخدمات والأسعار', 'احجز صيانة', 'تتبّع سيارتي', 'من نحن', 'أضواء التحذير', 'كراجي', 'سجل الوقود', 'كاشف الأصوات', 'أداة الإطارات', 'إصلاح أم استبدال', 'فحص الرحلة', 'فحص السيارة المستعملة', 'تكلفة الملكية', 'أجزاء السيارة', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية'],
   },
   palette: [
     { name: { en: 'Racing red', ar: 'أحمر السباق' }, hex: '#d7261e' },
