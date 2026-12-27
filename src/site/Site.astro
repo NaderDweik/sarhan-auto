@@ -1,4 +1,5 @@
 ---
+import PrivacyCentre from '../features/privacy-centre/PrivacyCentre.astro';
 import OfflineApp from '../features/offline-app/OfflineApp.astro';
 import SiteTools from '../features/site-tools/SiteTools.astro';
 import ComfortSettings from '../features/comfort-settings/ComfortSettings.astro';
@@ -1049,6 +1050,7 @@ const PE = peStrings[lang];
     <!-- ============ 404 ============ -->
     <ComfortSettings lang={lang} />
     <OfflineApp lang={lang} />
+    <PrivacyCentre lang={lang} />
     <section class="sa-view" data-view="404" aria-labelledby="sa-h-404" hidden>
       <header class="sa-phead">
         <div class="sa-wrap">
