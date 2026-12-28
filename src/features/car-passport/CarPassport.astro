@@ -1,0 +1,224 @@
+---
+// View #/car-passport: make a service passport from a saved car, or open one a seller shared (#/car-passport?d=...).
+import type { Lang } from '../../types';
+import { en, ar } from './strings';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = lang === 'ar' ? ar : en;
+const copy = JSON.stringify(s);
+---
+<section class="sa-view kt-view cp" data-view="car-passport" aria-labelledby="cp-h" hidden>
+  <div class="sa-wrap" data-cp data-copy={copy}>
+    <p class="sa-kicker">{s.kicker}</p>
+    <h1 class="sa-h2" id="cp-h" tabindex="-1">{s.title}</h1>
+    <p class="kt-lead">{s.lead}</p>
+
+    <div class="kt-grid" data-cp-make>
+      <form class="kt-card" data-cp-form novalidate>
+        <h2>{s.makeTitle}</h2>
+        <label class="kt-field">{s.carLabel}<select data-cp-car></select></label>
+        <p class="cp-note" data-cp-nocars hidden>{s.noCars}</p>
+        <p class="cp-note">{s.scrubNote}</p>
+        <button class="sa-btn sa-btn--red" type="submit">{s.make}</button>
+        <div class="cp-out" data-cp-out hidden>
+          <label class="kt-field">{s.linkLabel}<input type="text" readonly dir="ltr" data-cp-link /></label>
+          <div class="kt-row">
+            <button class="sa-btn sa-btn--ghost" type="button" data-cp-copy>{s.copy}</button>
+            <a class="cp-open" href="#/car-passport" data-cp-open>{s.open}</a>
+          </div>
+          <p class="cp-note" data-cp-trunc hidden></p>
+        </div>
+      </form>
+    </div>
+
+    <section class="cp-pass" data-cp-view hidden aria-labelledby="cp-h2">
+      <a class="cp-back" href="#/car-passport">{s.back}</a>
+      <h2 class="sa-h3" id="cp-h2" tabindex="-1" data-cp-heading>{s.passportTitle}</h2>
+      <p class="cp-sample" data-cp-sample hidden>{s.sample}</p>
+      <dl class="cp-facts">
+        <div><dt>{s.year}</dt><dd data-cp-year></dd></div>
+        <div><dt>{s.km}</dt><dd data-cp-km></dd></div>
+      </dl>
+      <p class="cp-note" data-cp-dropped hidden></p>
+      <h3 class="cp-sub">{s.timeline}</h3>
+      <div class="cp-road" aria-hidden="true" data-cp-road></div>
+      <h3 class="cp-sub">{s.stopsTitle}</h3>
+      <p data-cp-none hidden>{s.noStops}</p>
+      <ol class="cp-list" data-cp-list></ol>
+    </section>
+
+    <section class="kt-card cp-broken" data-cp-broken hidden>
+      <p>{s.broken}</p>
+      <a class="sa-btn sa-btn--ghost" href="#/car-passport">{s.back}</a>
+    </section>
+    <p class="kt-status" role="status" data-cp-status></p>
+  </div>
+</section>
+
+<style is:global>
+  .cp [hidden] { display: none !important; }
+  .cp .cp-note { margin: 0 0 14px; font-size: 0.95rem; line-height: 1.55; opacity: 0.85; }
+  .cp .cp-out { margin-top: 16px; }
+  .cp .cp-out .kt-field input { font-family: 'Chakra Petch', ui-monospace, monospace; }
+  .cp .cp-open { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 600; text-underline-offset: 4px; }
+  .cp .cp-back { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-underline-offset: 4px; }
+  .cp .cp-pass { border: 1px solid var(--line); border-radius: 14px; padding: clamp(18px, 3vw, 28px); background: var(--white); min-width: 0; }
+  .cp .cp-pass h2 { margin: 6px 0 14px; }
+  .cp .cp-sample { margin: 0 0 14px; padding: 10px 12px; border-inline-start: 4px solid var(--amber); background: color-mix(in srgb, var(--amber) 14%, transparent); font-weight: 600; }
+  .cp .cp-facts { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 0 0 14px; }
+  .cp .cp-facts dt { font-size: 0.85rem; opacity: 0.75; }
+  .cp .cp-facts dd { margin: 2px 0 0; font-family: 'Chakra Petch', ui-monospace, monospace; font-size: 1.35rem; font-weight: 700; }
+  .cp .cp-sub { margin: 22px 0 8px; font-size: 1rem; }
+  /* the road: a line with a dashed centre, stops placed by odometer reading */
+  .cp .cp-road { position: relative; height: 96px; margin-inline: 52px; }
+  .cp .cp-road::before { content: ''; position: absolute; inset-inline: 0; top: 50%; height: 14px; transform: translateY(-50%); background: var(--ink); border-radius: 7px; }
+  .cp .cp-road::after { content: ''; position: absolute; inset-inline: 0; top: 50%; border-top: 2px dashed var(--paper); transform: translateY(-50%); }
+  .cp .cp-stop { position: absolute; top: 50%; width: 22px; height: 22px; margin-top: -11px; margin-inline-start: -11px; border-radius: 50%; background: var(--red); border: 3px solid var(--white); box-sizing: border-box; }
+  .cp .cp-stop__tag { position: absolute; left: 50%; width: max-content; max-width: 9em; transform: translateX(-50%); font-family: 'Chakra Petch', ui-monospace, monospace; font-size: 0.8rem; line-height: 1.3; text-align: center; white-space: nowrap; }
+  .cp .cp-stop:nth-child(odd) .cp-stop__tag { bottom: 22px; }
+  .cp .cp-stop:nth-child(even) .cp-stop__tag { top: 22px; }
+  .cp .cp-list { list-style: none; margin: 0; padding: 0; }
+  .cp .cp-list li { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--line-2); overflow-wrap: anywhere; }
+  .cp .cp-list time { font-family: 'Chakra Petch', ui-monospace, monospace; font-weight: 600; }
+  .cp .cp-list span { opacity: 0.85; }
+  .cp .cp-broken { margin-top: 18px; }
+  @media (prefers-reduced-motion: reduce) { .cp * { transition: none !important; animation: none !important; } }
+</style>
+
+<script>
+  import type { en } from './strings';
+  import { readGarage, type Car } from '../garage/logic';
+  import { decodePassport, fitPassport, stopPositions, tokenFromHash, toPassport, type Passport } from './logic';
+
+  const root = document.querySelector<HTMLElement>('[data-cp]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const s = JSON.parse(root.dataset.copy ?? '{}') as typeof en;
+    const q = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel);
+    const form = q<HTMLFormElement>('[data-cp-form]')!;
+    const select = q<HTMLSelectElement>('[data-cp-car]')!;
+    const noCars = q('[data-cp-nocars]')!;
+    const out = q('[data-cp-out]')!;
+    const linkBox = q<HTMLInputElement>('[data-cp-link]')!;
+    const trunc = q('[data-cp-trunc]')!;
+    const openA = q<HTMLAnchorElement>('[data-cp-open]')!;
+    const status = q('[data-cp-status]')!;
+    const makeSec = q('[data-cp-make]')!;
+    const view = q('[data-cp-view]')!;
+    const broken = q('[data-cp-broken]')!;
+    const SAMPLE = 'sample';
+    let cars: Car[] = [];
+
+    const sample = (): Car => ({
+      id: SAMPLE,
+      name: s.sampleName,
+      year: 2014,
+      km: 128000,
+      services: [
+        { id: 'a', date: '2025-02-10', km: 100000, note: s.sampleNotes[0] },
+        { id: 'b', date: '2026-03-02', km: 120000, note: s.sampleNotes[1] },
+      ],
+    });
+
+    const loadCars = (): Car[] => {
+      try {
+        return readGarage(JSON.parse(window.localStorage.getItem('sarhan:garage') ?? 'null'), new Date().getFullYear() + 1);
+      } catch {
+        return [];
+      }
+    };
+
+    const fillSelect = () => {
+      cars = loadCars();
+      select.replaceChildren();
+      for (const c of cars) select.append(new Option(c.name, c.id));
+      if (!cars.length) select.append(new Option(s.example, SAMPLE));
+      noCars.hidden = cars.length > 0;
+      out.hidden = true;
+    };
+
+    const shareUrl = (token: string) => `${window.location.href.split('#')[0]}#/car-passport?d=${token}`;
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const picked = cars.find((c) => c.id === select.value) ?? (select.value === SAMPLE ? sample() : undefined);
+      if (!picked) return;
+      const isSample = picked.id === SAMPLE;
+      const { passport, token } = fitPassport(toPassport(picked, isSample));
+      linkBox.value = shareUrl(token);
+      openA.href = `#/car-passport?d=${token}`;
+      trunc.hidden = passport.dropped === 0;
+      trunc.textContent = s.truncated.replace('{n}', String(passport.stops.length)).replace('{m}', String(passport.dropped));
+      out.hidden = false;
+      status.textContent = s.made;
+    });
+
+    q('[data-cp-copy]')!.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(linkBox.value);
+        status.textContent = s.copied;
+      } catch {
+        linkBox.select();
+        status.textContent = s.copyFail;
+      }
+    });
+
+    const renderPassport = (p: Passport) => {
+      q('[data-cp-year]')!.textContent = String(p.year);
+      q('[data-cp-km]')!.textContent = s.kmValue.replace('{km}', p.km.toLocaleString('en-US'));
+      q('[data-cp-heading]')!.textContent = p.name;
+      q('[data-cp-sample]')!.hidden = !p.sample;
+      const dropped = q('[data-cp-dropped]')!;
+      dropped.hidden = p.dropped === 0;
+      dropped.textContent = s.dropped.replace('{m}', String(p.dropped));
+      const road = q('[data-cp-road]')!;
+      const list = q('[data-cp-list]')!;
+      road.replaceChildren();
+      list.replaceChildren();
+      q('[data-cp-none]')!.hidden = p.stops.length > 0;
+      const at = stopPositions(p);
+      p.stops.forEach((st, i) => {
+        const dot = document.createElement('span');
+        dot.className = 'cp-stop';
+        dot.style.insetInlineStart = `${at[i]}%`;
+        const tag = document.createElement('span');
+        tag.className = 'cp-stop__tag';
+        tag.textContent = st.date;
+        dot.append(tag);
+        road.append(dot);
+
+        const li = document.createElement('li');
+        const time = document.createElement('time');
+        time.dateTime = st.date;
+        time.textContent = `${st.date} · ${s.atKm.replace('{km}', st.km.toLocaleString('en-US'))}`;
+        const note = document.createElement('span');
+        note.textContent = st.note || '-';
+        li.append(time, note);
+        list.append(li);
+      });
+    };
+
+    const render = () => {
+      const onPass = window.location.hash.startsWith('#/car-passport');
+      const token = tokenFromHash(window.location.hash);
+      if (!onPass) return;
+      if (token) {
+        const got = decodePassport(token);
+        makeSec.hidden = true;
+        broken.hidden = got.ok;
+        view.hidden = !got.ok;
+        if (got.ok) renderPassport(got.value);
+        else status.textContent = s.broken;
+        return;
+      }
+      view.hidden = true;
+      broken.hidden = true;
+      makeSec.hidden = false;
+      fillSelect();
+    };
+
+    window.addEventListener('hashchange', render);
+    render();
+  }
+</script>
