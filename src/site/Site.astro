@@ -1,6 +1,8 @@
 ---
 import PrivacyCentre from '../features/privacy-centre/PrivacyCentre.astro';
 import CarPassport from '../features/car-passport/CarPassport.astro';
+import CourtesyCar from '../features/courtesy-car/CourtesyCar.astro';
+import { en as ccEn, ar as ccAr } from '../features/courtesy-car/strings';
 import OfflineApp from '../features/offline-app/OfflineApp.astro';
 import SiteTools from '../features/site-tools/SiteTools.astro';
 import ComfortSettings from '../features/comfort-settings/ComfortSettings.astro';
@@ -528,6 +530,7 @@ const PE = peStrings[lang];
           <p class="sa-kicker" data-rv>{B.kicker}</p>
           <h1 class="sa-ptitle" id="sa-h-book" tabindex="-1" data-rv>{B.title}</h1>
           <p class="sa-lede" data-rv>{B.intro}</p>
+          <p data-rv><a class="sa-btn sa-btn--ghost sa-btn--sm" href="#/courtesy-car">{(lang === 'ar' ? ccAr : ccEn).bookLink}</a></p>
         </div>
       </header>
 
@@ -1209,6 +1212,7 @@ const PE = peStrings[lang];
     <WarningLights lang={lang} phone={t.footer.phone} />
     <Garage lang={lang} />
     <CarPassport lang={lang} />
+    <CourtesyCar lang={lang} />
     <FuelLog lang={lang} />
     <NoiseFinder lang={lang} phone={t.footer.phone} />
     <TyreTool lang={lang} />
