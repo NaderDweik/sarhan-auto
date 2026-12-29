@@ -1,0 +1,314 @@
+---
+// View #/courtesy-car: ask for a loan car for a booked visit, and do the handover check on a car outline.
+import type { Lang } from '../../types';
+import { CHECKS, CLASSES, FUEL_STEPS, ZONES } from './logic';
+import { en, ar } from './strings';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = lang === 'ar' ? ar : en;
+const copy = JSON.stringify(s);
+const zonePlace: Record<(typeof ZONES)[number], string> = {
+  front: 'left: 20%; top: 3%; width: 60%; height: 17%;',
+  rear: 'left: 20%; top: 81%; width: 60%; height: 15%;',
+  left: 'left: 0; top: 30%; width: 20%; height: 40%;',
+  right: 'left: 80%; top: 30%; width: 20%; height: 40%;',
+  roof: 'left: 26%; top: 36%; width: 48%; height: 28%;',
+};
+---
+<section class="sa-view kt-view cc" data-view="courtesy-car" aria-labelledby="cc-h" hidden>
+  <div class="sa-wrap" data-cc data-copy={copy}>
+    <p class="sa-kicker">{s.kicker}</p>
+    <h1 class="sa-h2" id="cc-h" tabindex="-1">{s.title}</h1>
+    <p class="kt-lead">{s.lead}</p>
+
+    <form class="kt-grid" data-cc-form novalidate>
+      <section class="kt-card">
+        <h2>{s.bookingTitle}</h2>
+        <label class="kt-field">{s.bookingLabel}<input type="text" name="booking" maxlength="12" autocomplete="off" data-cc-booking /></label>
+        <p class="cc-note" data-cc-found aria-live="polite"></p>
+        <p class="cc-note">{s.bookingHint}</p>
+        <button class="sa-btn sa-btn--ghost sa-btn--sm" type="button" data-cc-example>{s.useExample}</button>
+        <p class="cc-err" data-cc-err="booking" hidden></p>
+      </section>
+
+      <section class="kt-card">
+        <h2>{s.carTitle}</h2>
+        <label class="kt-field">{s.carClass}
+          <select name="carClass" data-cc-class>
+            {CLASSES.map((c) => <option value={c}>{s.classes[c]}</option>)}
+          </select>
+        </label>
+        <p class="cc-err" data-cc-err="class" hidden></p>
+        <label class="kt-field">{s.day}<input type="date" name="day" data-cc-day /></label>
+        <p class="cc-err" data-cc-err="day" hidden></p>
+        <fieldset class="cc-fuel">
+          <legend>{s.fuel}</legend>
+          <div class="kt-row">
+            {FUEL_STEPS.map((f, i) => (
+              <label class="kt-choice"><input type="radio" name="fuel" value={f} checked={i === 4} /> {s.fuelLabels[i]}</label>
+            ))}
+          </div>
+        </fieldset>
+        <p class="cc-err" data-cc-err="fuel" hidden></p>
+        <label class="kt-field">{s.km}<input type="text" inputmode="numeric" name="km" maxlength="7" autocomplete="off" data-cc-km /></label>
+        <p class="cc-err" data-cc-err="km" hidden></p>
+      </section>
+
+      <section class="kt-card cc-hand" aria-labelledby="cc-h-hand">
+        <h2 id="cc-h-hand">{s.handoverTitle}</h2>
+        <p>{s.handoverLead}</p>
+        <div class="cc-car" data-cc-car>
+          <svg viewBox="0 0 200 340" aria-hidden="true" focusable="false">
+            <rect x="40" y="20" width="120" height="300" rx="46" />
+            <rect class="cc-glass" x="56" y="58" width="88" height="54" rx="12" />
+            <rect class="cc-glass" x="56" y="228" width="88" height="44" rx="12" />
+            <rect class="cc-roof" x="52" y="118" width="96" height="104" rx="20" />
+            <rect x="26" y="62" width="14" height="48" rx="5" />
+            <rect x="160" y="62" width="14" height="48" rx="5" />
+            <rect x="26" y="236" width="14" height="48" rx="5" />
+            <rect x="160" y="236" width="14" height="48" rx="5" />
+          </svg>
+          {ZONES.map((z) => (
+            <button class="cc-zone" type="button" style={zonePlace[z]} data-cc-zone={z}>
+              <span class="cc-zone__dots" data-cc-dots={z} aria-hidden="true"></span>
+              <span class="cc-zone__n" data-cc-count={z} aria-hidden="true">0</span>
+            </button>
+          ))}
+        </div>
+        <ul class="kt-list" data-cc-marks></ul>
+        <fieldset class="cc-checks">
+          <legend>{s.checksTitle}</legend>
+          {CHECKS.map((c) => (
+            <label class="kt-choice"><input type="checkbox" name="checks" value={c} /> {s.checks[c]}</label>
+          ))}
+        </fieldset>
+      </section>
+
+      <section class="kt-card">
+        <button class="sa-btn sa-btn--red" type="submit">{s.save}</button>
+        <p class="kt-status" role="status" data-cc-status></p>
+        <h2 class="cc-list-h">{s.listTitle}</h2>
+        <ul class="kt-list" data-cc-list></ul>
+        <p class="cc-note" data-cc-none>{s.none}</p>
+      </section>
+    </form>
+  </div>
+</section>
+
+<style is:global>
+  .cc .cc-note { margin: 0 0 12px; font-size: 0.95rem; line-height: 1.55; opacity: 0.85; }
+  .cc .cc-err { margin: -6px 0 12px; color: var(--red); font-weight: 600; }
+  .cc [hidden] { display: none !important; }
+  .cc .cc-fuel, .cc .cc-checks { min-width: 0; margin: 0 0 14px; padding: 0; border: 0; }
+  .cc .cc-fuel legend, .cc .cc-checks legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+  .cc .cc-fuel .kt-choice, .cc .cc-checks .kt-choice { margin-inline-end: 6px; }
+  .cc .cc-car { position: relative; width: min(100%, 230px); aspect-ratio: 200 / 340; margin: 4px auto 18px; }
+  .cc .cc-car svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.5; }
+  .cc .cc-car svg rect:not(.cc-glass):not(.cc-roof) { fill: var(--paper-2, transparent); }
+  .cc .cc-car .cc-glass { stroke-opacity: 0.6; }
+  .cc .cc-car .cc-roof { stroke-dasharray: 4 5; stroke-opacity: 0.5; }
+  .cc .cc-zone { position: absolute; min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 2px; color: inherit; background: transparent; border: 2px dashed color-mix(in srgb, currentColor 35%, transparent); border-radius: 12px; cursor: pointer; font: inherit; }
+  .cc .cc-zone:hover { background: color-mix(in srgb, var(--red) 10%, transparent); }
+  .cc .cc-zone:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  .cc .cc-zone__dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; max-width: 80%; }
+  .cc .cc-zone__dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--red); border: 1px solid var(--white); }
+  .cc .cc-zone__n { font-family: 'Chakra Petch', ui-monospace, monospace; font-weight: 700; font-size: 0.85rem; }
+  .cc .cc-list-h { margin: 22px 0 6px; font-size: 1.05rem; }
+  .cc .cc-list-del { min-height: 44px; min-width: 44px; padding: 0 12px; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 10px; cursor: pointer; }
+  .cc .kt-list .cc-row-main { display: grid; gap: 4px; min-width: 0; }
+  .cc .kt-list .cc-row-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: color-mix(in srgb, currentColor 12%, transparent); }
+  .cc .cc-mark-row { align-items: center; }
+  .cc .cc-mark-row .kt-row { gap: 8px; }
+  @media (prefers-reduced-motion: reduce) { .cc * { transition: none !important; animation: none !important; } }
+</style>
+
+<script>
+  import type { en } from './strings';
+  import { addMark, CHECKS, fuelIndex, makeRequest, MAX_REQUESTS, noMarks, readRequests, removeMark, totalMarks, ZONES, type Marks, type Request, type Zone } from './logic';
+  import { localDay } from '../garage/logic';
+
+  const root = document.querySelector<HTMLElement>('[data-cc]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const s = JSON.parse(root.dataset.copy ?? '{}') as typeof en;
+    const q = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel);
+    const form = q<HTMLFormElement>('[data-cc-form]')!;
+    const bookingIn = q<HTMLInputElement>('[data-cc-booking]')!;
+    const found = q('[data-cc-found]')!;
+    const dayIn = q<HTMLInputElement>('[data-cc-day]')!;
+    const kmIn = q<HTMLInputElement>('[data-cc-km]')!;
+    const classIn = q<HTMLSelectElement>('[data-cc-class]')!;
+    const status = q('[data-cc-status]')!;
+    const list = q('[data-cc-list]')!;
+    const none = q('[data-cc-none]')!;
+    const marksList = q('[data-cc-marks]')!;
+    let marks: Marks = noMarks();
+    let sampleOn = false;
+
+    const KEY = 'sarhan:courtesy';
+    const loadRequests = (): Request[] => {
+      try {
+        return readRequests(JSON.parse(window.localStorage.getItem(KEY) ?? 'null'));
+      } catch {
+        return [];
+      }
+    };
+    const storeRequests = (items: Request[]): boolean => {
+      try {
+        window.localStorage.setItem(KEY, JSON.stringify(items));
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const bookingsOnDevice = (): { code: string; car: string; when: string }[] => {
+      try {
+        const v = JSON.parse(window.localStorage.getItem('sarhan:bookings') ?? 'null');
+        return Array.isArray(v) ? v.filter((b) => b && typeof b.code === 'string') : [];
+      } catch {
+        return [];
+      }
+    };
+
+    const showErr = (field: string | null) => {
+      root.querySelectorAll<HTMLElement>('[data-cc-err]').forEach((el) => {
+        el.hidden = el.dataset.ccErr !== field;
+        if (el.dataset.ccErr === field) el.textContent = (s.errors as Record<string, string>)[field ?? ''] ?? '';
+      });
+    };
+
+    const renderMarks = () => {
+      ZONES.forEach((z: Zone) => {
+        const n = marks[z];
+        const dots = q(`[data-cc-dots="${z}"]`)!;
+        dots.replaceChildren(...Array.from({ length: Math.min(n, 6) }, () => document.createElement('i')));
+        q(`[data-cc-count="${z}"]`)!.textContent = String(n);
+        const btn = q<HTMLButtonElement>(`[data-cc-zone="${z}"]`)!;
+        btn.setAttribute('aria-label', s.addMark.replace('{zone}', s.zones[z]));
+      });
+      marksList.replaceChildren();
+      for (const z of ZONES) {
+        if (marks[z] === 0) continue;
+        const li = document.createElement('li');
+        li.className = 'cc-mark-row';
+        const text = document.createElement('span');
+        text.textContent = s.marksNow.replace('{zone}', s.zones[z]).replace('{n}', String(marks[z]));
+        const minus = document.createElement('button');
+        minus.type = 'button';
+        minus.className = 'cc-list-del';
+        minus.textContent = '−';
+        minus.setAttribute('aria-label', s.removeMark.replace('{zone}', s.zones[z]));
+        minus.addEventListener('click', () => {
+          marks = removeMark(marks, z);
+          renderMarks();
+          q<HTMLButtonElement>(`[data-cc-zone="${z}"]`)?.focus();
+        });
+        li.append(text, minus);
+        marksList.append(li);
+      }
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('[data-cc-zone]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        marks = addMark(marks, btn.dataset.ccZone as Zone);
+        renderMarks();
+      });
+    });
+
+    const renderList = () => {
+      const items = loadRequests();
+      list.replaceChildren();
+      none.hidden = items.length > 0;
+      for (const r of items) {
+        const li = document.createElement('li');
+        const main = document.createElement('div');
+        main.className = 'cc-row-main';
+        const head = document.createElement('strong');
+        head.textContent = r.booking === 'sample' ? s.sampleTag : r.booking;
+        const tag = document.createElement('span');
+        tag.className = 'cc-row-tag';
+        tag.textContent = s.summary.replace('{day}', r.day).replace('{class}', s.classes[r.carClass]).replace('{fuel}', s.fuelLabels[fuelIndex(r.fuel)] ?? '').replace('{n}', String(totalMarks(r.marks)));
+        main.append(head, tag);
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'cc-list-del';
+        del.textContent = s.remove;
+        del.addEventListener('click', () => {
+          const rest = loadRequests().filter((x) => x.id !== r.id);
+          if (storeRequests(rest)) {
+            status.textContent = s.removed;
+            renderList();
+          } else {
+            status.textContent = s.full;
+          }
+        });
+        li.append(main, del);
+        list.append(li);
+      }
+    };
+
+    const lookup = () => {
+      const code = bookingIn.value.trim().toUpperCase();
+      if (sampleOn) {
+        found.textContent = s.exampleVisit;
+        return;
+      }
+      if (code.length < 3) {
+        found.textContent = '';
+        return;
+      }
+      const hit = bookingsOnDevice().find((b) => b.code.toUpperCase() === code);
+      found.textContent = hit ? s.found.replace('{car}', hit.car).replace('{when}', hit.when) : s.notFound;
+    };
+
+    bookingIn.addEventListener('input', () => {
+      sampleOn = false;
+      lookup();
+    });
+
+    q('[data-cc-example]')!.addEventListener('click', () => {
+      sampleOn = true;
+      bookingIn.value = '';
+      lookup();
+      showErr('booking');
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const data = new FormData(form);
+      const input = {
+        id: `r${Date.now().toString(36)}`,
+        booking: sampleOn ? 'sample' : bookingIn.value.trim(),
+        carClass: classIn.value,
+        day: dayIn.value,
+        fuel: Number(data.get('fuel')),
+        km: kmIn.value,
+        marks,
+        checks: data.getAll('checks').map(String).filter((c): c is (typeof CHECKS)[number] => (CHECKS as readonly string[]).includes(c)),
+      };
+      const got = makeRequest(input, localDay(new Date()));
+      if (!got.ok) {
+        showErr(got.field);
+        const target = got.field === 'booking' ? bookingIn : got.field === 'day' ? dayIn : got.field === 'km' ? kmIn : got.field === 'class' ? classIn : null;
+        target?.focus();
+        status.textContent = '';
+        return;
+      }
+      showErr(null);
+      const next = [got.value, ...loadRequests()].slice(0, MAX_REQUESTS);
+      if (!storeRequests(next)) {
+        status.textContent = s.full;
+        return;
+      }
+      status.textContent = s.saved;
+      marks = noMarks();
+      renderMarks();
+      form.querySelectorAll<HTMLInputElement>('input[name="checks"]').forEach((c) => (c.checked = false));
+      renderList();
+    });
+
+    renderMarks();
+    renderList();
+  }
+</script>
