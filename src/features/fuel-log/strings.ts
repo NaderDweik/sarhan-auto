@@ -2,6 +2,7 @@
 const en = {
   kicker: 'Fuel log',
   footerLink: 'Fuel log',
+  recapLink: 'Make my year-on-the-road card',
   servicesLink: 'Track fuel use and cost per km',
   title: 'What is my car really using?',
   lead: 'Log each full tank. We work out litres per 100 km and fuel cost per km, and show the trend. Everything stays on this device.',
@@ -51,6 +52,7 @@ const en = {
 const ar: typeof en = {
   kicker: 'سجل الوقود',
   footerLink: 'سجل الوقود',
+  recapLink: 'أنشئ بطاقة سنتي على الطريق',
   servicesLink: 'تابع استهلاك الوقود وتكلفته لكل كم',
   title: 'كم تستهلك سيارتي فعلاً؟',
   lead: 'سجّل كل تعبئة كاملة. نحسب الاستهلاك باللتر لكل 100 كم وتكلفة الوقود لكل كم، ونعرض الاتجاه. كل شيء يبقى على هذا الجهاز.',
