@@ -42,6 +42,7 @@ export const meta: DemoMeta = {
       'Courtesy car: request a loan car for a booked visit, handover check with fuel and marks on a car outline',
       'Year on the road: recap card of km, fuel and care for this year or last, as a PNG',
       'Workshop sessions: live places for the next two weeks, from the site\'s own API',
+      'Session booking with a code in one short form',
     ],
     ar: [
       'متتبّع تصليح مباشر برقم الطلب والتحقق من الموبايل',
@@ -67,6 +68,7 @@ export const meta: DemoMeta = {
       'سيارة بديلة: اطلب سيارة لزيارتك المحجوزة، وفحص التسليم بالوقود والعلامات على رسم السيارة',
       'سنة على الطريق: بطاقة تلخص الكيلومترات والوقود والعناية لهذه السنة أو الماضية، بصيغة PNG',
       'جلسات الورشة: الأماكن المتبقية مباشرةً لأسبوعين قادمين',
+      'حجز الجلسات بنموذج قصير مع رمز للحجز',
     ],
   },
   views: ['', 'services', 'book', 'track', 'about', 'warning-lights', 'garage', 'fuel-log', 'noise-finder', 'tyre-tool', 'repair-or-replace', 'trip-check', 'used-car-inspection', 'ownership-cost', 'parts-explainer', 'car-passport', 'courtesy-car', 'year-on-the-road', '404', 'comfort', 'offline', 'privacy', 'sessions'],
